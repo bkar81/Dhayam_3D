@@ -11,9 +11,14 @@ None. No file was removed or renamed.
 - `src/dhayam2d/engine.d.ts`, `src/dhayam2d/ai.d.ts`: TypeScript types for those files.
 - `tests/*.json`: the 2D game's test positions. They load in the 3D game with Menu > Load.
 - `CHANGES.md`: this file.
+- Pictures copied from the 2D game:
+  - `assets/textures/boards/board_silk.webp`, `assets/textures/boards/board_emperors.webp` (the two 2D boards, selectable in 3D)
+  - `assets/textures/mats/mat_*.webp` (10 velvet dice mats, one per coin colour)
+  - `assets/images/coins/coin_*.webp` (10 coin pictures)
+  - `assets/images/route_amber.webp`, `assets/images/dice_logo.webp`, `assets/images/bot.svg`
 
 ## Changed files
-`index.html`, `src/main.ts`, `src/ui.ts`, `src/rules.ts`, `src/ai.ts`, `src/types.ts`, `src/board.ts`, `src/scene3d.ts`, and the rebuilt `dist/bundle.js`. `src/audio.ts`, `src/platform.ts` and all assets are unchanged.
+`index.html`, `src/main.ts`, `src/ui.ts`, `src/rules.ts`, `src/ai.ts`, `src/types.ts`, `src/board.ts`, `src/scene3d.ts`, and the rebuilt `dist/bundle.js`. `src/audio.ts`, `src/platform.ts` and the existing assets are unchanged.
 
 ## Rules now the same as 2D
 - Malai is five squares (steps 52 to 56), Dokku is step 57, home (pazham) is 58. The 3D board draws a fifth Malai spot at the corner and moves Dokku beside it.
@@ -36,12 +41,36 @@ None. No file was removed or renamed.
 - Full screen is on by default, like the 2D game; turn it off in the menu.
 - The 3D board, camera, dice, sounds and effects are kept.
 
+## Second round: the board follows the coin colours, and Malai and Dokku match 2D
+- Each player's name ribbon is painted on the board at their arm end, in their coin colour with their coin picture, as in 2D ("Player 1 · Red", or the name). It changes when colours or names change.
+- The dice tray in 3D and the roll panel show the current player's velvet mat in their colour, fading on each turn change, as in 2D.
+- Coin pictures (not plain dots) in the turn bar, player chips, colour picker, Which coin?, finishing places and rules.
+- The roll tray glows and the dice give a small hop every 3 seconds while you can roll, as in 2D.
+- 🎨 Board in the menu: the original 3D board, Satin Silk or Wooden 4 Emperors (the 2D boards). The choice is saved (`dhayam3d_board`).
+- 🔍 button zooms in on the current player's corner, and tapping it again zooms out.
+- Crowded square close-up: tapping a square with 5 or more coins opens a list of them by player, and you can pick your own coin or Jodu from it, as in 2D.
+- 🔊 / 🔇 sound button, 🤖 computer icon, and the 2D logo, coin row and route picture in the menu, setup, history and rules.
+- Malai 1 to 5, Dokku and finished coins now stand exactly where the 2D game puts them: Malai 1 to 4 run up beside your own arm, Malai 5 turns into the corner, and Dokku sits in the corner next to the crossed square. Finished coins line up in the corner below your Malai.
+- Malai and Dokku have no extra marks or numbers on the board; their coins stand at the same spots as in 2D.
+- When more than one coin is on a Malai spot or Dokku, the extra coins line up beside it away from the arm, as in 2D, instead of crowding on one spot.
+
+## Third round: coins sharing a square, and Topaz
+- The 3D coin itself is unchanged. When coins share a spot they get smaller and spread out inside it, like the 2D layout:
+  - 2 coins side by side, 3 in a triangle, 4 in a 2 by 2 group, 5 or 6 in two rows.
+  - Over 6 coins on one square: one coin per player with a small red number badge for how many they have there, and each Jodu on its own (as in 2D).
+  - Malai and Dokku: a single coin is slightly smaller than on the track; extra coins are smaller still and line up beside the spot.
+  - Coins at home in the centre and finished coins are smaller and use the 2D game's places, so they no longer overlap.
+- Player name labels stay on the board below the end of each player's arm, in their colour, and turn with the board. Seats with no player have no label.
+- Diamond is now called Topaz and is a clearer pale blue (3D pawn, ribbon colour and coin picture), so it no longer looks like Pearl. The colour id inside save files and recordings is still `diamond`, so 2D and older 3D save files load as before. Old player names "Diamond" are treated as a default name.
+- Changed picture: `assets/images/coins/coin_diamond.webp` (tinted blue for Topaz).
+
 Browser storage keys used: `dhayam3d_save`, `dhayam3d_setup`, `dhayam3d_auto`, `dhayam3d_full`, `dhayam3d_rec`.
 
 ## Testing
 - `node src/dhayam2d/test.js` runs the 2D rule tests: 58 passed.
-- A scripted run of the whole page (setup, full computer games, human turns, undo/redo, save, load of every test file, record and replay, back button, dialogs): 76 checks passed.
-- Not checked in a real browser, so please give the 3D board a quick look, especially the fifth Malai spot and Dokku near the corner.
+- A scripted run of the whole page (setup, full computer games, human turns, undo/redo, save, load of every test file, record and replay, back button, dialogs, ribbons, mats, board picker, zoom, crowded-square close-up, Topaz name): 99 checks passed.
+- A position check: every Malai, Dokku and track spot is apart from the others; Dokku is about 0.6 squares from Malai 5, like 2D. Coins sharing a square stay inside it without overlapping.
+- Not checked in a real browser, and no screenshots could be made here. Please look at the board in a browser, especially coins sharing a square and the Topaz colour.
 
 ## Rebuilding dist/bundle.js
 ```

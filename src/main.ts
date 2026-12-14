@@ -10,6 +10,7 @@ import { GameState } from './types';
 import {
   E,
   EngineGame,
+  EnginePlayer,
   NAMES,
   Throw,
   cleanGame,
@@ -24,7 +25,7 @@ import {
 } from './rules';
 import { decideAI, randomGame } from './ai';
 import { DhayamScene3D } from './scene3d';
-import { $, ask, esc, gemDot, hexOf, hide, renderHud, renderRanks, show, shown, toast } from './ui';
+import { $, ask, BOT, coinSrc, esc, gemDot, HEX2D, hide, matSrc, renderHud, renderRanks, show, shown, toast } from './ui';
 import { AudioManager } from './audio';
 import { loadSetting, saveSetting } from './platform';
 import type { MoveEvent, Roll } from './dhayam2d/engine.js';
@@ -32,6 +33,7 @@ import type { MoveEvent, Roll } from './dhayam2d/engine.js';
 // ---------------- local storage (keys kept apart from the 2D game, which may share the site) ----------------
 const KEY = {
   save: 'dhayam3d_save',
+  board: 'dhayam3d_board',
   setup: 'dhayam3d_setup',
   auto: 'dhayam3d_auto',
   full: 'dhayam3d_full',
@@ -105,7 +107,7 @@ const busy = (): boolean => busyHard() || scene3d.isPawnAnimating();
 const autoTurn = (): boolean => !!(g && !g.over && E.cur(g).auto && !ui.replay);
 const OVERLAYS = [
   'pick-overlay', 'pawn-overlay', 'title-overlay', 'menu-overlay', 'rules-overlay', 'hist-overlay',
-  'jodu-overlay', 'ask-overlay', 'exit-overlay', 'bye-overlay', 'victory-overlay',
+  'jodu-overlay', 'ask-overlay', 'exit-overlay', 'bye-overlay', 'victory-overlay', 'board-overlay', 'zoom-overlay',
 ];
 const overlayOpen = (): boolean => OVERLAYS.some(shown);
 const screen = (): GameState['screen'] => (shown('title-overlay') || !g ? 'title' : g.over ? 'gameover' : 'playing');
@@ -115,6 +117,27 @@ function save(): void {
 }
 
 // ---------------- drawing ----------------
+// ---------------- board look: board choice and name ribbons (as in the 2D game) ----------------
+const BOARDS = [
+  { id: 'royal', name: 'Royal Ivory (3D)', src: 'assets/textures/board_top.png' },
+  { id: 'silk', name: 'Cloth - Satin Silk', src: 'assets/textures/boards/board_silk.webp' },
+  { id: 'emperors', name: 'Wooden - 4 Emperors', src: 'assets/textures/boards/board_emperors.webp' },
+];
+let boardId = lsGet(KEY.board) || 'royal';
+if (!BOARDS.some((b) => b.id === boardId)) boardId = 'royal';
+const boardSrc = (): string => (BOARDS.find((b) => b.id === boardId) || BOARDS[0]).src;
+function boardLabel(): void {
+  const b = BOARDS.find((x) => x.id === boardId) || BOARDS[0];
+  $('m-board').textContent = '🎨 Board: ' + b.name;
+}
+function ribbonText(q: EnginePlayer): string {
+  if (!g) return '';
+  const order = g.players.indexOf(q) + 1;
+  const nm = (q.name || '').trim();
+  const isDef = !nm || Object.values(NAMES).includes(nm) || nm === 'Diamond' || /^Player \d$/.test(nm);
+  return `${isDef ? 'Player ' + order : nm} · ${NAMES[q.color] || q.color}`;
+}
+
 function refresh(instant = false): void {
   if (!g) return;
   const b = busyHard();
@@ -130,6 +153,10 @@ function refresh(instant = false): void {
   }
   const targets = human && !b && g.phase === 'move' ? tapTargets(g, ui) : [];
   scene3d.syncBoardState(view, targets, instant);
+  scene3d.setBoardLook(boardSrc(), g.players.map((q) => ({ seat: q.seat, hex: HEX2D[q.color] || '#8a5a2a', coinSrc: coinSrc(q.color), text: ribbonText(q) })));
+  scene3d.setTrayMat(p.color, matSrc(p.color));
+  scene3d.setRollNudge(canRollNow && screen() === 'playing');
+  $('btn-zoom').classList.toggle('active', scene3d.isZoomed());
   renderHud(g, ui, { busy: b, replay: ui.replay, recording: !!ui.rec, lastRoll: ui.lastRoll }, onThrow);
   syncWindowGameState();
 }
@@ -304,6 +331,7 @@ function onPieceTapped(pieceId: string): void {
     toast('Computer is playing — wait for your turn', 1500, true);
     return;
   }
+  if (crowdZoom(pieceId)) return;
   const { pi, ci } = parsePieceId(pieceId);
   if (pi !== g.turn) return;
   const p = E.cur(g);
@@ -316,6 +344,61 @@ function onPieceTapped(pieceId: string): void {
     return;
   }
   onCoin(step, jodu);
+}
+
+// ---------------- crowded square close-up (2D "zoom" card) ----------------
+/** Same square on the board for every player (null for Veedu, Malai, Dokku and finished coins, as in 2D). */
+function cellOfStep(seat: number, step: number): string | null {
+  if (step < 0 || step > E.LAST_LOOP) return null;
+  return E.cellKey(seat, step);
+}
+/** Tapping a square with 5 or more coins opens the close-up, as in the 2D game. */
+function crowdZoom(pieceId: string): boolean {
+  if (!g) return false;
+  const { pi, ci } = parsePieceId(pieceId);
+  const q = g.players[pi];
+  if (!q) return false;
+  const cell = cellOfStep(q.seat, q.coins[ci]);
+  if (!cell) return false;
+  const list: Array<{ seat: number; step: number; jodu: boolean }> = [];
+  g.players.forEach((pl) =>
+    pl.coins.forEach((c, i) => {
+      if (cellOfStep(pl.seat, c) === cell) list.push({ seat: pl.seat, step: c, jodu: pl.pair[i] >= 0 });
+    })
+  );
+  if (list.length < 5) return false;
+  openZoom(cell, list);
+  return true;
+}
+function openZoom(cell: string, list: Array<{ seat: number; step: number; jodu: boolean }>): void {
+  if (!g) return;
+  const cur = E.cur(g);
+  const safe = E.SAFE.has(cell);
+  $('zoom-title').textContent = `${safe ? 'Safe square' : 'Square'} · ${list.length} coins`;
+  const grid = $('zoom-grid');
+  grid.innerHTML = '';
+  const canAct = !g.over && !autoTurn() && !ui.replay;
+  [0, 1, 2, 3].forEach((s) => {
+    const pl = g!.players.find((q) => q.seat === s);
+    if (!pl) return;
+    [true, false].forEach((j) => {
+      const n = list.filter((o) => o.seat === s && o.jodu === j);
+      if (!n.length) return;
+      const mine = s === cur.seat && canAct;
+      const row = document.createElement('div');
+      row.className = 'zrow' + (mine ? ' mine' : '');
+      const img = gemDot(pl.color);
+      const pics = j ? n.filter((_, i) => i % 2 === 0).map(() => `<span class="jodu-pair">${img}${img}</span>`).join('') : n.map(() => img).join('');
+      row.innerHTML = `<b>${esc(pl.name)}${j ? ' · jodu' : ''}${mine ? '<br><small>tap to select</small>' : ''}</b><span class="zpics">${pics}</span>`;
+      if (mine)
+        row.onclick = () => {
+          hide('zoom-overlay');
+          onCoin(n[0].step, j);
+        };
+      grid.appendChild(row);
+    });
+  });
+  show('zoom-overlay');
 }
 
 function openPick(step: number, mine: { singles: number; jodus: number }): void {
@@ -521,6 +604,16 @@ $('roll-tray').addEventListener('keydown', (e) => {
 });
 
 scene3d.onPieceClicked = (id) => onPieceTapped(id);
+scene3d.onOtherPieceClicked = (id) => {
+  if (!g || g.over || busyHard() || ui.replay) return;
+  if (crowdZoom(id)) return;
+  // own coin while it is time to roll: same answer as the 2D game ("Roll first")
+  if (parsePieceId(id).pi === g.turn && !autoTurn()) {
+    onPieceTapped(id);
+    return;
+  }
+  scene3d.onEmptyClicked?.();
+};
 scene3d.onDiceTrayClicked = () => humanRoll();
 scene3d.onEmptyClicked = () => {
   if (!g || ui.replay) return;
@@ -613,20 +706,49 @@ $('m-new').onclick = () => {
   hide('menu-overlay');
   openSetup();
 };
+$('m-board').onclick = () => {
+  const box = $('board-list');
+  box.innerHTML = '';
+  BOARDS.forEach((b) => {
+    const d = document.createElement('div');
+    d.className = 'board-opt' + (b.id === boardId ? ' sel' : '');
+    d.innerHTML = `<img src="${b.src}" alt=""><b>${b.name}</b>${b.id === boardId ? '<span class="tick">✔</span>' : ''}`;
+    d.onclick = () => {
+      boardId = b.id;
+      lsSet(KEY.board, b.id);
+      boardLabel();
+      hide('board-overlay');
+      hide('menu-overlay');
+      refresh();
+      toast(b.name);
+    };
+    box.appendChild(d);
+  });
+  show('board-overlay');
+};
+$('board-close').onclick = () => hide('board-overlay');
+$('zoom-close').onclick = () => hide('zoom-overlay');
+$('btn-zoom').onclick = () => {
+  if (!g) return;
+  const on = scene3d.toggleZoom(E.cur(g).seat as 0 | 1 | 2 | 3);
+  $('btn-zoom').classList.toggle('active', on);
+};
 $('m-view').onclick = () => {
   hide('menu-overlay');
   scene3d.resetCamera(false);
+  $('btn-zoom').classList.remove('active');
 };
 $('btn-reset-view').onclick = () => {
   audio.play('ui_click', 0.45);
   scene3d.resetCamera(false);
+  $('btn-zoom').classList.remove('active');
 };
 $('btn-audio').onclick = () => {
   audio.unlock();
   const next = !audio.muted;
   audio.setMuted(next);
   saveSetting('dhayam_muted', next ? '1' : '0').catch(() => {});
-  $('btn-audio').textContent = next ? 'Sound: Off' : 'Sound: On';
+  $('btn-audio').textContent = next ? '🔇' : '🔊';
 };
 
 // ---------------- full screen + keep screen awake (as in the 2D game) ----------------
@@ -1087,7 +1209,7 @@ function loadSeats(): { count: number; seats: SeatSt[] } {
 function saveSeats(): void {
   lsSet(KEY.setup, JSON.stringify(seatsSt));
 }
-const isDefaultName = (n: string) => !n || Object.values(NAMES).includes(n) || n === 'Gold';
+const isDefaultName = (n: string) => !n || Object.values(NAMES).includes(n) || n === 'Gold' || n === 'Diamond';
 function drawSeats(): void {
   $('player-count-row')
     .querySelectorAll<HTMLButtonElement>('.count-btn')
@@ -1100,9 +1222,9 @@ function drawSeats(): void {
     d.style.gap = '8px';
     d.innerHTML =
       `<span class="seat-no">Player ${k + 1}<br><small>${SIDE[SEATMAP[seatsSt.count][k]]}</small></span>` +
-      `<button type="button" class="gem-btn" title="Change pawn (${NAMES[st.color]})" style="background:${hexOf(st.color)}"></button>` +
+      `<button type="button" class="gem-btn" title="Change pawn (${NAMES[st.color]})"><img src="${coinSrc(st.color)}" alt="${NAMES[st.color]}"></button>` +
       `<input type="text" maxlength="14" value="${esc(st.name)}" aria-label="Name of player ${k + 1}">` +
-      `<label class="bot-box" title="Computer player">🤖<input type="checkbox" ${st.auto ? 'checked' : ''}></label>`;
+      `<label class="bot-box" title="Computer player">${BOT}<input type="checkbox" ${st.auto ? 'checked' : ''}></label>`;
     (d.querySelector('.gem-btn') as HTMLElement).onclick = () => openPawnPicker(k);
     (d.querySelector('input[type=text]') as HTMLInputElement).oninput = (ev) => {
       st.name = (ev.target as HTMLInputElement).value;
@@ -1124,7 +1246,7 @@ function openPawnPicker(k: number): void {
     const o = document.createElement('div');
     o.className = 'pawn-opt' + (seatsSt.seats[k].color === c ? ' sel' : '') + (owner >= 0 ? ' taken' : '');
     o.innerHTML =
-      `<span class="gem-big" style="background:${hexOf(c)}"></span><span>${NAMES[c]}</span>` +
+      `<img class="gem-big" src="${coinSrc(c)}" alt=""><span>${NAMES[c]}</span>` +
       (owner >= 0 ? `<small>${esc(seatsSt.seats[owner].name || NAMES[c])}</small>` : '');
     if (owner < 0)
       o.onclick = () => {
@@ -1324,10 +1446,11 @@ async function boot(): Promise<void> {
   loadSetting('dhayam_muted').then((val) => {
     if (val === '1') {
       audio.setMuted(true);
-      $('btn-audio').textContent = 'Sound: Off';
+      $('btn-audio').textContent = '🔇';
     }
   });
   recLabel();
+  boardLabel();
   await scene3d.loadModels();
   g = g || E.newGame([0, 1, 2, 3].map((k) => ({ seat: k, name: NAMES[E.COLORS[k]] })));
   openSetup();

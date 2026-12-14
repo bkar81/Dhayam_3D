@@ -10,14 +10,24 @@ export const $ = <T extends HTMLElement = HTMLElement>(id: string): T => documen
 export const esc = (s: unknown): string =>
   String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c] as string));
 
-export const BOT = '🤖 ';
+/** Little computer-player icon (the 2D game's bot picture). */
+export const BOT = '<img class="bot" src="assets/images/bot.svg" alt="computer">';
+
+/** The 2D game's colours for each pawn (used for the board's name ribbons). */
+export const HEX2D: Record<string, string> = {
+  amber: '#d98a0e', blue: '#2a5ad8', red: '#cc1f2a', green: '#1e9a3e', diamond: '#5c86d0',
+  pearl: '#b39a6a', black: '#2b2d33', violet: '#6c2bb0', pink: '#e0558a', lavender: '#9476d6',
+};
+export const coinSrc = (color: string): string => `assets/images/coins/coin_${gemOf(color)}.webp`;
+export const matSrc = (color: string): string => `assets/textures/mats/mat_${gemOf(color)}.webp`;
 
 export function hexOf(color: string): string {
   return GEM_PALETTES[gemOf(color)].hex;
 }
 
+/** The player's coin picture (same pictures as the 2D game). */
 export function gemDot(color: string, extra = ''): string {
-  return `<span class="gem-dot" style="background:${hexOf(color)};${extra}"></span>`;
+  return `<img class="coin-img" src="${coinSrc(color)}" alt="${NAMES[color] || color}" style="${extra}">`;
 }
 
 export function show(id: string): void {
@@ -35,7 +45,7 @@ export function shown(id: string): boolean {
 let toastTimer = 0;
 export function toast(text: string, ms = 2600, bot = false): void {
   const el = $('toast');
-  el.textContent = (bot ? BOT : '') + text;
+  el.innerHTML = (bot ? BOT : '') + esc(text);
   el.style.display = 'block';
   clearTimeout(toastTimer);
   toastTimer = window.setTimeout(() => (el.style.display = 'none'), ms);
@@ -73,8 +83,10 @@ export interface HudInfo {
 /** Draws the right-hand panel from the engine game (same contents as the 2D side panel). */
 export function renderHud(g: EngineGame, sel: HudSel, info: HudInfo, onThrow: (t: Throw) => void): void {
   const p = E.cur(g);
-  $('turn-dot').style.background = hexOf(p.color);
-  $('turn-name').textContent = `${p.auto ? BOT : ''}${p.name}'s turn`;
+  const tc = $<HTMLImageElement>('turn-coin');
+  if (tc.getAttribute('src') !== coinSrc(p.color)) tc.src = coinSrc(p.color);
+  setMat(p.color);
+  $('turn-name').innerHTML = `${p.auto ? BOT : ''}${esc(p.name)}'s turn`;
   $('rec-dot').classList.toggle('on', info.recording && !info.replay);
   $('status-banner').textContent = g.msg || '';
 
@@ -95,6 +107,7 @@ export function renderHud(g: EngineGame, sel: HudSel, info: HudInfo, onThrow: (t
   const human = !p.auto && !info.replay && !g.over;
   const canRollNow = (E.canRoll(g) || g.phase === 'rolling') && !info.busy && human;
   $('roll-tray').classList.toggle('disabled', !canRollNow);
+  $('roll-tray').classList.toggle('canroll', canRollNow);
   const title = $('roll-tray-title');
   if (g.over) title.textContent = 'Game over';
   else if (p.auto && !info.replay) title.textContent = `${p.name} is playing…`;
@@ -166,6 +179,24 @@ export function renderHud(g: EngineGame, sel: HudSel, info: HudInfo, onThrow: (t
       E.legalJoduMoves(p, g.tally, g.forbidden, sel.selFrom).length > 0
     )
   );
+}
+
+/** The roll tray shows the current player's velvet mat, fading on turn change (as in 2D). */
+let matNow = '';
+function setMat(color: string): void {
+  if (matNow === color) return;
+  matNow = color;
+  const tray = $('roll-tray');
+  const d = document.createElement('div');
+  d.className = 'mat';
+  d.style.backgroundImage = `url(${matSrc(color)})`;
+  tray.insertBefore(d, tray.firstChild);
+  void d.offsetWidth;
+  d.classList.add('on');
+  Array.from(tray.querySelectorAll('.mat')).slice(1).forEach((o) => {
+    o.classList.remove('on');
+    setTimeout(() => o.remove(), 500);
+  });
 }
 
 /** The finishing places: 🥇🥈🥉4️⃣ (same as the 2D game). */

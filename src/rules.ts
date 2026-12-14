@@ -10,7 +10,7 @@ export { E };
 export type { EngineGame, EnginePlayer, Throw };
 
 export const NAMES: Record<string, string> = {
-  amber: 'Amber', blue: 'Blue', red: 'Red', green: 'Green', diamond: 'Diamond',
+  amber: 'Amber', blue: 'Blue', red: 'Red', green: 'Green', diamond: 'Topaz', // id stays 'diamond' so 2D save files still load
   pearl: 'Pearl', black: 'Black', violet: 'Violet', pink: 'Pink', lavender: 'Lavender',
 };
 

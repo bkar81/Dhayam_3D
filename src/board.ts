@@ -125,19 +125,83 @@ const SOUTH_MAIN_TRACK: Array<[number, number]> = [
   [7, 8], [7, 9], [7, 10], [7, 11], [7, 12],
 ];
 
-/**
- * Malai (52..56) + Dokku (57) visual positions for South player (side 0).
- * Same as the 2D game: four squares up the outside of your own arm, one more at the corner,
- * then Dokku in the corner beside the arm.
+/*
+ * Malai (52..56), Dokku (57) and finished coins (58): the same places as on the 2D board.
+ * The 2D board is 1254 px with grid lines at X2 / Y2 (the 3D board picture uses the same grid).
+ * Positions are given for the bottom player (side 0) in 2D grid-line units (u, v in 0..13)
+ * and turned for the other sides, exactly like the 2D game's rot().
  */
-const SOUTH_MALAI_AND_DOKKU: Array<[number, number]> = [
-  [8.15, 12.0], // 52: Malai 1
-  [8.15, 11.0], // 53: Malai 2
-  [8.15, 10.0], // 54: Malai 3
-  [8.15, 9.0],  // 55: Malai 4
-  [9.05, 9.1],  // 56: Malai 5 (turns along the corner, as in the 2D board)
-  [9.0, 8.2],   // 57: Dokku, beside the corner X square (South's corner of the shared Dokku spot)
+const X2 = [50, 140, 228, 316, 403, 483, 577, 673, 769, 848, 935, 1023, 1112, 1200];
+const Y2 = [50, 144, 234, 324, 413, 494, 583, 673, 764, 847, 935, 1024, 1109, 1198];
+const BW2 = 1254;
+const S2 = 88; // 2D square size in px
+function interp2(arr: number[], u: number): number {
+  if (u <= 0) return arr[0] + u * (arr[1] - arr[0]);
+  if (u >= 13) return arr[13] + (u - 13) * (arr[13] - arr[12]);
+  const i = Math.floor(u);
+  const f = u - i;
+  return arr[i] + f * (arr[i + 1] - arr[i]);
+}
+function uninterp2(arr: number[], p: number): number {
+  if (p <= arr[0]) return (p - arr[0]) / (arr[1] - arr[0]);
+  if (p >= arr[13]) return 13 + (p - arr[13]) / (arr[13] - arr[12]);
+  let i = 0;
+  while (i < 12 && p > arr[i + 1]) i++;
+  return i + (p - arr[i]) / (arr[i + 1] - arr[i]);
+}
+/** 2D rot(): turn (u, v) a quarter clockwise per side. */
+function rot2(u: number, v: number, side: SeatSide): [number, number] {
+  for (let i = 0; i < side; i++) {
+    const t = u;
+    u = 13 - v;
+    v = t;
+  }
+  return [u, v];
+}
+function rotvec2(dx: number, dy: number, side: SeatSide): [number, number] {
+  for (let i = 0; i < side; i++) {
+    const t = dx;
+    dx = -dy;
+    dy = t;
+  }
+  return [dx, dy];
+}
+const pxToWorld = (x: number, y: number) => ({ x: (x / BW2 - 0.5) * BOARD_SIZE, z: (y / BW2 - 0.5) * BOARD_SIZE });
+
+/** Bottom player's spots, in 2D board pixels (from the 2D game's homeXY: where each coin stands). */
+const SOUTH_MALAI_DOKKU_PX: Array<[number, number]> = [
+  [X2[8] + 0.32 * S2, Y2[13]], // 52: Malai 1, outside the right edge of your own arm
+  [X2[8] + 0.32 * S2, Y2[12]], // 53: Malai 2
+  [X2[8] + 0.32 * S2, Y2[11]], // 54: Malai 3
+  [X2[8] + 0.32 * S2, Y2[10]], // 55: Malai 4
+  [X2[9] + 12, 878],           // 56: Malai 5, turning into the corner
+  [X2[9] + 29, 820],           // 57: Dokku, in the corner beside the crossed square
 ];
+/** Spot in 2D grid-line units for any side. */
+function malaiUV(side: SeatSide, step: number): [number, number] {
+  const [x, y] = SOUTH_MALAI_DOKKU_PX[step - STEP_MALAI_START];
+  return rot2(uninterp2(X2, x), uninterp2(Y2, y), side);
+}
+/** World position of a Malai / Dokku spot; unit > 0 places extra coins beside it, away from the arm (as in 2D). */
+export function malaiWorldPos(side: SeatSide, step: number, unit = 0): { x: number; z: number } {
+  const [u, v] = malaiUV(side, step);
+  const [dx, dy] = rotvec2(unit * 0.4 * S2, 0, side);
+  return pxToWorld(interp2(X2, u) + dx, interp2(Y2, v) + dy);
+}
+/** Coins still at home in the centre: the 2D game's six places in each player's triangle. */
+const BASE0: Array<[number, number]> = [[-0.55, 1.15], [0, 1.15], [0.55, 1.15], [-0.28, 0.8], [0.28, 0.8], [0, 0.47]];
+function veeduWorldPos(side: SeatSide, slot: number): { x: number; z: number } {
+  const [bu, bv] = BASE0[slot % BASE0.length];
+  const [du, dv] = rotvec2(bu, bv, side);
+  return pxToWorld(interp2(X2, 6.5 + du), interp2(Y2, 6.5 + dv));
+}
+/** One 2D square (88 px) in world units. */
+export const SQUARE_WORLD = (S2 / BW2) * BOARD_SIZE;
+/** Finished coins: a row of six in the corner below your Malai (2D FIN0). */
+function finishWorldPos(side: SeatSide, slot: number): { x: number; z: number } {
+  const [u, v] = rot2(9.35 + 0.5 * (slot % 6), 12.55, side);
+  return pxToWorld(interp2(X2, u), interp2(Y2, v));
+}
 
 /**
  * Returns a canonical board-square key for collision / cutting checks!
@@ -168,41 +232,11 @@ export function isStepSafe(step: number): boolean {
  * slotIndex (0..5) fans out multiple pawns neatly inside Veedu or Pazhuthal.
  */
 export function getStepWorldPos(side: SeatSide, step: number, slotIndex = 0): { x: number; z: number } {
-  if (step === STEP_VEEDU) {
-    // Neat 2-row pyramid inside South triangle of the 3x3 Veedu, clear of the center golden stud
-    const veeduOffsets: Array<[number, number]> = [
-      [6.0, 6.78],
-      [5.54, 7.10],
-      [6.46, 7.10],
-      [5.28, 7.42],
-      [6.0, 7.42],
-      [6.72, 7.42],
-    ];
-    const [sc, sr] = veeduOffsets[slotIndex % veeduOffsets.length];
-    const [rc, rr] = rotateGrid(sc, sr, side);
-    return gridToWorld(rc, rr);
-  }
+  if (step === STEP_VEEDU) return veeduWorldPos(side, slotIndex);
 
-  if (step === STEP_PAZHUTHAL) {
-    // Resting neatly in the golden victory zone below the corner medallion (like 02.png!)
-    const finishOffsets: Array<[number, number]> = [
-      [9.4, 11.75],
-      [10.0, 11.75],
-      [10.6, 11.75],
-      [9.4, 12.25],
-      [10.0, 12.25],
-      [10.6, 12.25],
-    ];
-    const [sc, sr] = finishOffsets[slotIndex % finishOffsets.length];
-    const [rc, rr] = rotateGrid(sc, sr, side);
-    return gridToWorld(rc, rr);
-  }
+  if (step === STEP_PAZHUTHAL) return finishWorldPos(side, slotIndex);
 
-  if (step >= STEP_MALAI_START && step <= STEP_DOKKU) {
-    const [sc, sr] = SOUTH_MALAI_AND_DOKKU[step - STEP_MALAI_START];
-    const [rc, rr] = rotateGrid(sc, sr, side);
-    return gridToWorld(rc, rr);
-  }
+  if (step >= STEP_MALAI_START && step <= STEP_DOKKU) return malaiWorldPos(side, step, slotIndex);
 
   const [sc, sr] = SOUTH_MAIN_TRACK[step];
   const [rc, rr] = rotateGrid(sc, sr, side);
@@ -216,4 +250,30 @@ export function getSidesForPlayerCount(count: 2 | 3 | 4): SeatSide[] {
   if (count === 2) return [0, 2]; // South vs North
   if (count === 3) return [0, 1, 2]; // South, West, North
   return [0, 1, 2, 3]; // South, West, North, East
+}
+
+/**
+ * Where coins sit inside one square and how big they are, for 1 to many coins
+ * (2D layout: side by side for 2, a triangle for 3, 2 by 2 for 4, two rows for 5 and 6).
+ * Points are in squares from the centre; the scale is applied to the whole 3D coin.
+ */
+export function crowdLayout(n: number): [Array<[number, number]>, number] {
+  switch (n) {
+    case 1: return [[[0, 0]], 1];
+    case 2: return [[[-0.24, 0], [0.24, 0]], 0.66];
+    case 3: return [[[0, -0.2], [-0.24, 0.17], [0.24, 0.17]], 0.62];
+    case 4: return [[[-0.22, -0.19], [0.22, -0.19], [-0.22, 0.19], [0.22, 0.19]], 0.55];
+    case 5: return [[[-0.17, -0.19], [0.17, -0.19], [-0.31, 0.19], [0, 0.19], [0.31, 0.19]], 0.44];
+    case 6: return [[[-0.31, -0.19], [0, -0.19], [0.31, -0.19], [-0.31, 0.19], [0, 0.19], [0.31, 0.19]], 0.44];
+  }
+  const cols = Math.ceil(Math.sqrt(n));
+  const rows = Math.ceil(n / cols);
+  const step = 0.84 / cols;
+  const pts: Array<[number, number]> = [];
+  for (let i = 0; i < n; i++) {
+    const c = i % cols;
+    const r = Math.floor(i / cols);
+    pts.push([(c - (cols - 1) / 2) * step, (r - (rows - 1) / 2) * step]);
+  }
+  return [pts, Math.max(0.24, (step * SQUARE_WORLD) / 0.61)];
 }

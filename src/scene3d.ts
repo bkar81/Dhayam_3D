@@ -15,6 +15,10 @@ import {
   getSquareKey,
   getStepWorldPos,
   STEP_DOKKU,
+  STEP_MALAI_START,
+  malaiWorldPos,
+  crowdLayout,
+  SQUARE_WORLD,
   STEP_PAZHA_KAAI,
   STEP_PAZHUTHAL,
   STEP_VEEDU,
@@ -37,6 +41,8 @@ interface PawnVisual {
   animDuration: number;
   animArcHeight: number;
   isValidTarget: boolean;
+  scaleTarget: number;
+  countBadge: THREE.Sprite | null;
 }
 
 interface BurstParticle {
@@ -111,6 +117,22 @@ export class DhayamScene3D {
   public onEmptyClicked: (() => void) | null = null;
 
   private trayHitbox: THREE.Mesh | null = null;
+  /** Another player's pawn (or one that is not a target) was tapped: used for the crowded-square close-up. */
+  public onOtherPieceClicked: ((pieceId: string) => void) | null = null;
+
+  // Board look: the board picture plus a name ribbon in each player's colour (as in the 2D game)
+  private boardMat: THREE.MeshStandardMaterial | null = null;
+  private boardTex: THREE.Texture | null = null;
+  private boardLookKey = '';
+  private imgCache = new Map<string, Promise<HTMLImageElement>>();
+  // Dice tray velvet: the current player's mat, fading over on turn change
+  private matLayers: Array<{ mesh: THREE.Mesh; mat: THREE.MeshStandardMaterial; target: number }> = [];
+  private matNow = '';
+  private texCache = new Map<string, THREE.Texture>();
+  // Gentle dice nudge and tray glow while a human player can roll
+  private nudgeOn = false;
+  private nudgeOffset = 0;
+  private zoomed = false;
   private resizeHandler: () => void;
 
   constructor(private canvas: HTMLCanvasElement) {
@@ -303,6 +325,8 @@ export class DhayamScene3D {
       roughness: 0.44,
       metalness: 0.08,
     });
+    this.boardMat = boardMat;
+    this.boardTex = boardTex;
     const boardMesh = new THREE.Mesh(boardGeo, boardMat);
     boardMesh.position.y = BOARD_SURFACE_Y;
     boardMesh.receiveShadow = true;
@@ -355,6 +379,20 @@ export class DhayamScene3D {
     trayGroup.add(velvet);
     this.trayHitbox = velvet;
 
+    // Two velvet mat pictures on top of the cushion, so the current player's mat can fade in
+    for (let i = 0; i < 2; i++) {
+      const geo = new THREE.PlaneGeometry(2.45, 2.85);
+      geo.rotateX(-Math.PI / 2);
+      const mat = new THREE.MeshStandardMaterial({ roughness: 0.9, metalness: 0.02, transparent: true, opacity: 0, depthWrite: false });
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.position.y = 0.262 + i * 0.002;
+      mesh.receiveShadow = true;
+      mesh.visible = false;
+      mesh.raycast = () => {};
+      trayGroup.add(mesh);
+      this.matLayers.push({ mesh, mat, target: 0 });
+    }
+
     // Raised wood rim rails
     const railH = 0.36;
     const railT = 0.22;
@@ -392,6 +430,7 @@ export class DhayamScene3D {
   }
 
   public resetCamera(instant = false): void {
+    this.zoomed = false;
     const aspect = window.innerWidth / Math.max(window.innerHeight, 1);
     const isNarrow = aspect < 1.15;
     const targetX = isNarrow ? 0.5 : 1.55;
@@ -536,6 +575,8 @@ export class DhayamScene3D {
         animDuration: 0.35,
         animArcHeight: 0.7,
         isValidTarget: false,
+        scaleTarget: 1,
+        countBadge: null,
       });
     }
 
@@ -556,6 +597,8 @@ export class DhayamScene3D {
     const cellGroups = new Map<string, Piece[]>();
     const veeduCounts = new Map<number, number>();
     const finishCounts = new Map<number, number>();
+
+    for (const pv of this.pawns.values()) if (pv.countBadge) pv.countBadge.visible = false;
 
     for (const pc of state.pieces) {
       const pv = this.pawns.get(pc.id);
@@ -595,13 +638,13 @@ export class DhayamScene3D {
         veeduCounts.set(pc.playerIndex, slot + 1);
         const side = state.players[pc.playerIndex].side;
         const wp = getStepWorldPos(side, STEP_VEEDU, slot);
-        this.setPawnTarget(pv, wp.x, BOARD_SURFACE_Y, wp.z, instant, 1.3);
+        this.setPawnTarget(pv, wp.x, BOARD_SURFACE_Y, wp.z, instant, 1.3, 0.62);
       } else if (pc.step === STEP_PAZHUTHAL) {
         const slot = finishCounts.get(pc.playerIndex) ?? 0;
         finishCounts.set(pc.playerIndex, slot + (pc.isJodu ? 2 : 1));
         const side = state.players[pc.playerIndex].side;
         const wp = getStepWorldPos(side, STEP_PAZHUTHAL, slot);
-        this.setPawnTarget(pv, wp.x, BOARD_SURFACE_Y, wp.z, instant, 1.5);
+        this.setPawnTarget(pv, wp.x, BOARD_SURFACE_Y, wp.z, instant, 1.5, 0.62);
       } else {
         const side = state.players[pc.playerIndex].side;
         // Dokku is visually per-player corner even though logically shared
@@ -612,29 +655,104 @@ export class DhayamScene3D {
       }
     }
 
-    // Fan out co-located pieces on board squares
+    // Coins sharing a spot shrink and spread out inside it, the way the 2D game lays them out
     for (const list of cellGroups.values()) {
-      const n = list.length;
-      for (let i = 0; i < n; i++) {
-        const pc = list[i];
-        const pv = this.pawns.get(pc.id)!;
-        const side = state.players[pc.playerIndex].side;
-        const base = getStepWorldPos(side, pc.step, 0);
-        let ox = 0;
-        let oz = 0;
-        if (n === 2) {
-          ox = (i === 0 ? -1 : 1) * 0.22;
-        } else if (n > 2) {
-          const ang = (i / n) * Math.PI * 2;
-          const rad = 0.24;
-          ox = Math.cos(ang) * rad;
-          oz = Math.sin(ang) * rad;
+      const sideOf = (pc: Piece) => state.players[pc.playerIndex].side;
+      list.sort((a, b) => sideOf(a) - sideOf(b) || Number(b.isJodu) - Number(a.isJodu));
+      const first = list[0];
+      if (first.step >= STEP_MALAI_START && first.step <= STEP_DOKKU) {
+        // Malai and Dokku: extra coins line up beside the spot, away from the arm (2D homeXY)
+        const f = list.length === 1 ? 0.78 : 0.57;
+        let units = 0;
+        for (const pc of list) {
+          const pv = this.pawns.get(pc.id)!;
+          const w = pc.isJodu ? 1.45 : 1;
+          const wp = malaiWorldPos(sideOf(pc), pc.step, units + (w - 1) / 2);
+          units += w;
+          this.setPawnTarget(pv, wp.x, BOARD_SURFACE_Y, wp.z, instant, 0.72, f);
         }
-        this.setPawnTarget(pv, base.x + ox, BOARD_SURFACE_Y, base.z + oz, instant, 0.72);
+        continue;
       }
+      const base = getStepWorldPos(sideOf(first), first.step, 0);
+      const coins = list.reduce((n, pc) => n + (pc.isJodu ? 2 : 1), 0);
+      // Units drawn on the square: every coin or Jodu, or (over 6 coins) one coin per player with a count, as in 2D
+      type Unit = { pcs: Piece[]; jodu: boolean; count: number };
+      let units: Unit[];
+      if (coins <= 6) {
+        units = list.map((pc) => ({ pcs: [pc], jodu: pc.isJodu, count: 0 }));
+      } else {
+        units = list.filter((pc) => pc.isJodu).map((pc) => ({ pcs: [pc], jodu: true, count: 0 }));
+        for (const side of [0, 1, 2, 3]) {
+          const singles = list.filter((pc) => !pc.isJodu && sideOf(pc) === side);
+          if (singles.length) units.push({ pcs: singles, jodu: false, count: singles.length });
+        }
+        units.sort((a, b) => sideOf(a.pcs[0]) - sideOf(b.pcs[0]));
+      }
+      const [pts, f] = crowdLayout(units.length);
+      units.forEach((u, i) => {
+        const fu = units.length > 1 && u.jodu ? f * 0.8 : f;
+        const x = base.x + pts[i][0] * SQUARE_WORLD;
+        const z = base.z + pts[i][1] * SQUARE_WORLD;
+        u.pcs.forEach((pc, k) => {
+          const pv = this.pawns.get(pc.id)!;
+          this.setPawnTarget(pv, x, BOARD_SURFACE_Y, z, instant, 0.72, fu);
+          if (k > 0) {
+            // the rest of a player's coins are shown by the number on the first one
+            pv.root.visible = false;
+            pv.selectRing.visible = false;
+          }
+        });
+        if (u.count > 0) {
+          const head = this.pawns.get(u.pcs[0].id)!;
+          head.selectRing.visible = u.pcs.some((pc) => {
+            const t = this.validMovesByPiece.get(pc.id);
+            return !!t && t.highlight;
+          });
+          this.showCountBadge(head, u.count);
+        }
+      });
     }
 
     this.destMarker.visible = false;
+  }
+
+  private badgeTex = new Map<number, THREE.CanvasTexture>();
+  /** Small red disc with the number of coins a player has on a crowded square (as in 2D). */
+  private showCountBadge(pv: PawnVisual, n: number): void {
+    let tex = this.badgeTex.get(n);
+    if (!tex) {
+      const cv = document.createElement('canvas');
+      cv.width = cv.height = 64;
+      const x = cv.getContext('2d');
+      if (x) {
+        x.beginPath();
+        x.arc(32, 32, 28, 0, Math.PI * 2);
+        x.fillStyle = '#7a140a';
+        x.fill();
+        x.lineWidth = 4;
+        x.strokeStyle = '#ffd778';
+        x.stroke();
+        x.fillStyle = '#fff';
+        x.font = 'bold 36px sans-serif';
+        x.textAlign = 'center';
+        x.textBaseline = 'middle';
+        x.fillText(String(n), 32, 34);
+      }
+      tex = new THREE.CanvasTexture(cv);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      this.badgeTex.set(n, tex);
+    }
+    if (!pv.countBadge) {
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true }));
+      sp.raycast = () => {};
+      sp.renderOrder = 5;
+      sp.scale.setScalar(0.4);
+      sp.position.set(0.3, 0.32, 0.3);
+      pv.root.add(sp);
+      pv.countBadge = sp;
+    }
+    (pv.countBadge.material as THREE.SpriteMaterial).map = tex;
+    pv.countBadge.visible = true;
   }
 
   private setPawnTarget(
@@ -643,8 +761,11 @@ export class DhayamScene3D {
     y: number,
     z: number,
     instant: boolean,
-    arcHeight: number
+    arcHeight: number,
+    scale = 1
   ): void {
+    pv.scaleTarget = scale;
+    if (instant) pv.root.scale.setScalar(scale);
     const next = new THREE.Vector3(x, y, z);
     if (instant) {
       pv.currentPos.copy(next);
@@ -667,6 +788,11 @@ export class DhayamScene3D {
    * Plays a physical 3D brass dhayakattai tumble animation landing on exact pip faces!
    */
   public animateDiceRoll(result: DiceRollResult, onComplete: () => void): void {
+    if (this.nudgeOffset && this.dieMeshA && this.dieMeshB) {
+      this.dieMeshA.position.y -= this.nudgeOffset;
+      this.dieMeshB.position.y -= this.nudgeOffset;
+      this.nudgeOffset = 0;
+    }
     if (!this.dieMeshA || !this.dieMeshB) {
       onComplete();
       return;
@@ -793,12 +919,18 @@ export class DhayamScene3D {
 
     // 1. Check valid pawns
     const pawnHits = this.raycaster.intersectObjects(this.pawnGroup.children, true);
+    let otherPid: string | null = null;
     for (const h of pawnHits) {
       const pid = h.object.userData?.pieceId as string | undefined;
       if (pid && this.validMovesByPiece.has(pid)) {
         this.onPieceClicked?.(pid);
         return;
       }
+      if (pid && !otherPid) otherPid = pid;
+    }
+    if (otherPid && this.onOtherPieceClicked) {
+      this.onOtherPieceClicked(otherPid);
+      return;
     }
 
     // 2. Check 3D dice tray click when in rolling phase
@@ -842,6 +974,10 @@ export class DhayamScene3D {
         pv.root.position.set(pv.currentPos.x, pv.currentPos.y + hoverLift, pv.currentPos.z);
       }
 
+      const sc = pv.root.scale.x;
+      if (Math.abs(sc - pv.scaleTarget) > 0.001) {
+        pv.root.scale.setScalar(sc + (pv.scaleTarget - sc) * Math.min(1, dt * 10));
+      }
       if (pv.selectRing.visible) {
         pv.selectRing.scale.setScalar(pulse);
       }
@@ -852,6 +988,32 @@ export class DhayamScene3D {
 
     if (this.destMarker.visible) {
       this.destMarker.scale.setScalar(1 + Math.sin(this.timeAccum * 7.5) * 0.12);
+    }
+
+    // Fade the dice tray mats
+    for (const l of this.matLayers) {
+      const o = l.mat.opacity;
+      if (o !== l.target) {
+        const step = dt / 0.45;
+        l.mat.opacity = l.target > o ? Math.min(l.target, o + step) : Math.max(l.target, o - step);
+        l.mesh.visible = l.mat.opacity > 0.001;
+      }
+    }
+
+    // Gentle hop of the dice every few seconds while a human player can roll (2D "dice nudge")
+    if (this.dieMeshA && this.dieMeshB && !this.diceAnim.active) {
+      let off = 0;
+      if (this.nudgeOn) {
+        const ph = (this.timeAccum % 3) / 3;
+        if (ph > 0.78 && ph < 0.9) off = Math.sin(((ph - 0.78) / 0.12) * Math.PI) * 0.16;
+        else if (ph >= 0.9 && ph < 0.97) off = Math.sin(((ph - 0.9) / 0.07) * Math.PI) * 0.06;
+      }
+      const d = off - this.nudgeOffset;
+      if (d !== 0) {
+        this.dieMeshA.position.y += d;
+        this.dieMeshB.position.y += d;
+        this.nudgeOffset = off;
+      }
     }
 
     // Update 3D brass dice roll animation
@@ -901,6 +1063,150 @@ export class DhayamScene3D {
       p.mesh.rotation.y += 4 * dt;
       (p.mesh.material as THREE.MeshBasicMaterial).opacity = 1 - p.life / p.maxLife;
     }
+  }
+
+  /** Dice hop gently while a human player can roll (2D tray glow / dice nudge). */
+  public setRollNudge(on: boolean): void {
+    this.nudgeOn = on;
+  }
+
+  private loadImage(src: string): Promise<HTMLImageElement> {
+    let pr = this.imgCache.get(src);
+    if (!pr) {
+      pr = new Promise((res, rej) => {
+        const im = new Image();
+        im.onload = () => res(im);
+        im.onerror = () => rej(new Error('image ' + src));
+        im.src = src;
+      });
+      this.imgCache.set(src, pr);
+    }
+    return pr;
+  }
+
+  /**
+   * Board look, as in the 2D game: the chosen board picture with a name ribbon in each
+   * player's colour at the end of their arm, facing them (seat 0 bottom, then clockwise).
+   */
+  public setBoardLook(boardSrc: string, ribbons: Array<{ seat: number; hex: string; coinSrc: string; text: string }>): void {
+    const key = boardSrc + '|' + ribbons.map((r) => `${r.seat}${r.hex}${r.text}`).join(',');
+    if (key === this.boardLookKey) return;
+    this.boardLookKey = key;
+    Promise.all([this.loadImage(boardSrc), ...ribbons.map((r) => this.loadImage(r.coinSrc).catch(() => null))])
+      .then(([board, ...coins]) => {
+        if (key !== this.boardLookKey || !this.boardMat) return;
+        const BW = 1254;
+        const S = 2048;
+        const cv = document.createElement('canvas');
+        cv.width = cv.height = S;
+        const x = cv.getContext('2d');
+        if (!x) return;
+        x.drawImage(board as HTMLImageElement, 0, 0, S, S);
+        x.scale(S / BW, S / BW);
+        const RIB: Record<number, [number, number, number]> = {
+          0: [627, 1227, 0],
+          1: [26, 627, -Math.PI / 2],
+          2: [627, 26, Math.PI],
+          3: [1228, 627, Math.PI / 2],
+        };
+        x.textAlign = 'left';
+        ribbons.forEach((r, i) => {
+          const [cx, cy, ang] = RIB[r.seat];
+          let fs = 28;
+          const font = () => `bold ${fs}px "Segoe UI",Roboto,sans-serif`;
+          x.font = font();
+          while (x.measureText(r.text).width > 440 && fs > 16) {
+            fs--;
+            x.font = font();
+          }
+          const w = x.measureText(r.text).width + 84;
+          const h = 46;
+          x.save();
+          x.translate(cx, cy);
+          x.rotate(ang);
+          x.beginPath();
+          if (x.roundRect) x.roundRect(-w / 2, -h / 2, w, h, 21);
+          else x.rect(-w / 2, -h / 2, w, h);
+          x.fillStyle = r.hex;
+          x.fill();
+          x.lineWidth = 3;
+          x.strokeStyle = '#ffe196';
+          x.stroke();
+          const ci = coins[i] as HTMLImageElement | null;
+          if (ci && ci.naturalWidth) {
+            const ch = 38;
+            const cw = (ci.naturalWidth * ch) / ci.naturalHeight;
+            x.drawImage(ci, -w / 2 + 12, -ch / 2, cw, ch);
+          }
+          x.textBaseline = 'middle';
+          x.lineJoin = 'round';
+          x.lineWidth = 4;
+          x.strokeStyle = '#2a1000';
+          x.strokeText(r.text, -w / 2 + 56, 1);
+          x.fillStyle = '#fff';
+          x.fillText(r.text, -w / 2 + 56, 1);
+          x.restore();
+        });
+        const tex = new THREE.CanvasTexture(cv);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.anisotropy = 8;
+        const old = this.boardTex;
+        this.boardMat.map = tex;
+        this.boardMat.needsUpdate = true;
+        this.boardTex = tex;
+        if (old && old !== tex) old.dispose();
+      })
+      .catch(() => {
+        // keep the board as it is if a picture could not be loaded
+        if (key === this.boardLookKey) this.boardLookKey = '';
+      });
+  }
+
+  /** The dice tray shows the current player's velvet mat, fading on turn change (as in 2D). */
+  public setTrayMat(color: string, src: string): void {
+    if (color === this.matNow || this.matLayers.length < 2) return;
+    this.matNow = color;
+    let tex = this.texCache.get(src);
+    if (!tex) {
+      tex = new THREE.TextureLoader().load(src);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.center.set(0.5, 0.5);
+      tex.rotation = Math.PI / 2; // the mat picture is landscape; the tray is deeper than wide
+      tex.anisotropy = 4;
+      this.texCache.set(src, tex);
+    }
+    // the layer that is less visible becomes the new one, on top
+    const [a, b] = this.matLayers[0].mat.opacity <= this.matLayers[1].mat.opacity ? [this.matLayers[0], this.matLayers[1]] : [this.matLayers[1], this.matLayers[0]];
+    a.mat.map = tex;
+    a.mat.needsUpdate = true;
+    a.mesh.renderOrder = 2;
+    b.mesh.renderOrder = 1;
+    a.target = 1;
+    b.target = 0;
+    a.mesh.visible = true;
+  }
+
+  /** Zoom button: close view of the current player's corner of the board, or back to the normal view. */
+  public toggleZoom(side: 0 | 1 | 2 | 3): boolean {
+    if (this.zoomed) {
+      this.zoomed = false;
+      this.resetCamera(false);
+      return false;
+    }
+    this.zoomed = true;
+    const home = getStepWorldPos(side, 2, 0);
+    const out = new THREE.Vector3(home.x, 0, home.z).normalize();
+    const tx = home.x;
+    const tz = home.z;
+    this.controls.target.set(tx, 0.35, tz);
+    // seen from that player's own side of the table
+    this.camera.position.set(tx + out.x * 5.5, 9.2, tz + out.z * 5.5);
+    this.controls.update();
+    return true;
+  }
+
+  public isZoomed(): boolean {
+    return this.zoomed;
   }
 
   public render(): void {

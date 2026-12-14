@@ -31,7 +31,7 @@ export const GEM_PALETTES: Record<GemColorId, GemPalette> = {
   red:      { id: 'red',      label: 'Red',      hex: '#cc1b2c', emissive: '#4a060e', roughness: 0.12, metalness: 0.08 },
   green:    { id: 'green',    label: 'Green',    hex: '#1c9e44', emissive: '#063814', roughness: 0.12, metalness: 0.08 },
   lavender: { id: 'lavender', label: 'Lavender', hex: '#8c42d6', emissive: '#2c0d52', roughness: 0.14, metalness: 0.08 },
-  diamond:  { id: 'diamond',  label: 'Diamond',  hex: '#dce7f5', emissive: '#34475c', roughness: 0.06, metalness: 0.18 },
+  diamond:  { id: 'diamond',  label: 'Topaz',    hex: '#a6c6f5', emissive: '#203f70', roughness: 0.06, metalness: 0.18 },
   pearl:    { id: 'pearl',    label: 'Pearl',    hex: '#f3efe6', emissive: '#3d372b', roughness: 0.22, metalness: 0.12 },
   black:    { id: 'black',    label: 'Black',    hex: '#2b2d36', emissive: '#0c0d12', roughness: 0.14, metalness: 0.25 },
   violet:   { id: 'violet',   label: 'Violet',   hex: '#57128a', emissive: '#1e0436', roughness: 0.14, metalness: 0.10 },
