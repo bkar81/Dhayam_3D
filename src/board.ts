@@ -7,10 +7,11 @@ export const STEP_VEEDU = -1;
 export const STEP_OWN_COL_END = 4;
 export const STEP_MALAI_FOOT = 51;
 export const STEP_MALAI_START = 52;
-export const STEP_MALAI_END = 55;
-export const STEP_DOKKU = 56;
-export const STEP_PAZHUTHAL = 57;
-export const STEP_PAZHA_KAAI = 36;
+export const STEP_MALAI_END = 56;
+export const STEP_DOKKU = 57;
+export const STEP_PAZHUTHAL = 58;
+/** Same as the 2D game: a coin from step 39 on is a Pazha kaai (🥭). */
+export const STEP_PAZHA_KAAI = 39;
 
 /**
  * Steps on the 0..51 track that correspond to the 8 crossed (X) safe squares.
@@ -125,24 +126,25 @@ const SOUTH_MAIN_TRACK: Array<[number, number]> = [
 ];
 
 /**
- * Malai (52..55) + Dokku (56) visual positions for South player (side 0),
- * climbing along the outside right edge of the South arm toward the bottom-right corner,
- * matching 02.png exactly.
+ * Malai (52..56) + Dokku (57) visual positions for South player (side 0).
+ * Same as the 2D game: four squares up the outside of your own arm, one more at the corner,
+ * then Dokku in the corner beside the arm.
  */
 const SOUTH_MALAI_AND_DOKKU: Array<[number, number]> = [
   [8.15, 12.0], // 52: Malai 1
   [8.15, 11.0], // 53: Malai 2
   [8.15, 10.0], // 54: Malai 3
   [8.15, 9.0],  // 55: Malai 4
-  [9.05, 8.25], // 56: Dokku (South's visual corner of the shared Dokku spot)
+  [9.05, 9.1],  // 56: Malai 5 (turns along the corner, as in the 2D board)
+  [9.0, 8.2],   // 57: Dokku, beside the corner X square (South's corner of the shared Dokku spot)
 ];
 
 /**
  * Returns a canonical board-square key for collision / cutting checks!
  * - Steps 0..51: returns "c,r" of the physical grid square (shared across all players)
- * - Steps 52..55 (Malai): private to each player ("malai_side_step")
- * - Step 56 (Dokku): ONE shared spot for all players ("DOKKU")
- * - Step -1 / 57: non-colliding
+ * - Steps 52..56 (Malai): private to each player ("malai_side_step")
+ * - Step 57 (Dokku): ONE shared spot for all players ("DOKKU")
+ * - Step -1 / 58: non-colliding
  */
 export function getSquareKey(side: SeatSide, step: number): string {
   if (step === STEP_VEEDU) return `VEEDU_${side}`;

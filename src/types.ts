@@ -51,32 +51,36 @@ export interface PlayerSetup {
   isAI: boolean;
 }
 
-export interface Piece {
-  id: string;
-  playerIndex: number;
-  /**
-   * -1 = in Veedu (home)
-   * 0..4 = own starting center column
-   * 5..51 = outer perimeter around the board (51 = foot of Malai)
-   * 52..55 = private safe Malai climb
-   * 56 = shared Dokku corner
-   * 57 = Pazhuthal (finished)
-   */
-  step: number;
-  isJodu: boolean; // represents 2 joined coins
-  /** When merged into a Jodu, the partner piece is marked inactive/merged */
-  merged: boolean;
-}
-
+/**
+ * The 3D scene draws a *view* of the 2D rules engine's game (src/engine.js).
+ * Each engine coin becomes one Piece; a Jodu is drawn on its lower-numbered coin
+ * (isJodu) while its partner is hidden (merged).
+ */
 export interface PlayerState {
   index: number;
   side: SeatSide;
   name: string;
   gem: GemColorId;
   isAI: boolean;
-  hasOpened: boolean;   // rolled first Dhayam (1)
-  hasCut: boolean;      // performed at least one Vettudhal (unlocks Malai)
-  finishedCount: number; // 0..6
+}
+
+export interface Piece {
+  id: string;
+  playerIndex: number;
+  /**
+   * Same numbering as the 2D game:
+   * -1 = in Veedu (home)
+   * 0..4 = own starting centre column
+   * 5..51 = round the board (51 = foot of the Malai)
+   * 52..56 = private safe Malai climb
+   * 57 = Dokku (shared by everyone)
+   * 58 = Pazhuthal (finished)
+   */
+  step: number;
+  isJodu: boolean;
+  merged: boolean;
+  /** engine coin index (0..5) */
+  coin: number;
 }
 
 export type TurnPhase = 'rolling' | 'moving' | 'gameover';
@@ -88,29 +92,13 @@ export interface DiceRollResult {
   extraThrow: boolean;
 }
 
+/** A pawn the player may tap. `highlight` shows the gold ring; `toStep` (if known) shows the landing marker. */
 export interface MoveOption {
   pieceId: string;
-  throwsUsed: ThrowValue[];
-  fromStep: number;
-  toStep: number;
+  highlight: boolean;
+  toStep: number | null;
   willCut: boolean;
-  cutOpponentsCount: number;
   isFinish: boolean;
-}
-
-export interface JoduOption {
-  pieceIdA: string;
-  pieceIdB: string;
-  step: number;
-}
-
-export interface TurnSnapshot {
-  players: PlayerState[];
-  pieces: Piece[];
-  tally: Tally;
-  pendingExtraRounds: number;
-  inExtraVettudhalRound: boolean;
-  vettudhalMadeThisRound: boolean;
 }
 
 export interface GameState {
@@ -119,18 +107,6 @@ export interface GameState {
   pieces: Piece[];
   currentPlayerIndex: number;
   phase: TurnPhase;
-  tally: Tally;
-  selectedThrows: ThrowValue[];
-  lastRoll: DiceRollResult | null;
-  pendingExtraRounds: number;
-  inExtraVettudhalRound: boolean;
-  vettudhalMadeThisRound: boolean;
-  undoStack: TurnSnapshot[];
-  redoStack: TurnSnapshot[];
-  preVettudhalSnapshot: TurnSnapshot | null;
-  winnerIndex: number | null;
-  statusMessage: string;
-  turnNumber: number;
 }
 
 export interface GameHandle {

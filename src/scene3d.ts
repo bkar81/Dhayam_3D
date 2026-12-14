@@ -108,6 +108,7 @@ export class DhayamScene3D {
 
   public onPieceClicked: ((pieceId: string) => void) | null = null;
   public onDiceTrayClicked: (() => void) | null = null;
+  public onEmptyClicked: (() => void) | null = null;
 
   private trayHitbox: THREE.Mesh | null = null;
   private resizeHandler: () => void;
@@ -585,9 +586,9 @@ export class DhayamScene3D {
       pv.pazhaBadge.visible = pc.step >= STEP_PAZHA_KAAI && pc.step < STEP_PAZHUTHAL;
 
       // Valid move ring
-      const isValid = this.validMovesByPiece.has(pc.id);
-      pv.isValidTarget = isValid;
-      pv.selectRing.visible = isValid;
+      const target = this.validMovesByPiece.get(pc.id);
+      pv.isValidTarget = !!target;
+      pv.selectRing.visible = !!target && target.highlight;
 
       if (pc.step === STEP_VEEDU) {
         const slot = veeduCounts.get(pc.playerIndex) ?? 0;
@@ -702,6 +703,14 @@ export class DhayamScene3D {
     return this.diceAnim.active;
   }
 
+  /** True while any pawn is still sliding to its new square. */
+  public isPawnAnimating(): boolean {
+    for (const pv of this.pawns.values()) {
+      if (pv.root.visible && pv.animTime < 1) return true;
+    }
+    return false;
+  }
+
   /**
    * Spawns a golden/ruby celebration particle burst at a board square!
    */
@@ -749,9 +758,9 @@ export class DhayamScene3D {
 
     this.hoveredPieceId = foundId;
 
-    if (foundId) {
-      this.canvas.style.cursor = 'pointer';
-      const move = this.validMovesByPiece.get(foundId)!;
+    const move = foundId ? this.validMovesByPiece.get(foundId)! : null;
+    if (foundId) this.canvas.style.cursor = 'pointer';
+    if (move && move.highlight && move.toStep !== null) {
       const player = this.currentState.players[this.currentState.currentPlayerIndex];
       const wp = getStepWorldPos(player.side, move.toStep, 0);
       this.destMarker.position.set(wp.x, BOARD_SURFACE_Y + 0.03, wp.z);
@@ -765,6 +774,7 @@ export class DhayamScene3D {
       this.destMarker.visible = true;
     } else {
       this.destMarker.visible = false;
+      if (foundId) return;
       // Check dice tray hover
       if (this.trayHitbox && this.currentState.phase === 'rolling') {
         const trayHits = this.raycaster.intersectObject(this.trayHitbox, false);
@@ -796,8 +806,12 @@ export class DhayamScene3D {
       const trayHits = this.raycaster.intersectObject(this.trayHitbox, false);
       if (trayHits.length > 0) {
         this.onDiceTrayClicked?.();
+        return;
       }
     }
+
+    // 3. Tap on an empty spot: lets the game clear a selection (as in the 2D game)
+    this.onEmptyClicked?.();
   }
 
   public update(dt: number): void {

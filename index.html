@@ -683,6 +683,56 @@
         font-size: 16px;
       }
     }
+
+    /* ===== Features brought over from the 2D game ===== */
+    .overlay-backdrop.top { z-index: 50; }
+    .overlay-backdrop.topmost { z-index: 60; }
+    .royal-modal .royal-btn.block { display: block; width: 100%; margin: 7px 0; }
+    .menu-note { font-size: 12.5px; color: var(--ivory-dim); margin: 0 2px 6px; text-align: left; }
+    .turn-line { display: flex; align-items: center; gap: 8px; font-weight: 700; color: var(--gold-bright); font-size: 15px; }
+    .turn-line .gem-dot { width: 14px; height: 14px; }
+    #rec-dot { display: none; background: #b3261e; color: #fff; font-size: 11px; font-weight: 800; padding: 2px 7px; border-radius: 9px; animation: recblink 1.2s infinite; }
+    #rec-dot.on { display: inline-block; }
+    @keyframes recblink { 50% { opacity: .35; } }
+    .tally-chip.dim { opacity: .45; }
+    .special-actions .special-btn.hidden { display: none; }
+    .seat-row input[type=text] { width: 100%; min-width: 0; background: rgba(255,240,210,.1); border: 1px solid var(--gold-border); border-radius: 8px; color: var(--ivory); font: inherit; font-size: 14px; padding: 5px 8px; }
+    .seat-row .seat-no { font-size: 12px; color: var(--ivory-dim); line-height: 1.15; text-align: left; min-width: 58px; }
+    .seat-row .bot-box { display: flex; align-items: center; gap: 3px; font-size: 16px; cursor: pointer; }
+    .seat-row .bot-box input { width: 20px; height: 20px; accent-color: #c98b2c; }
+    .gem-btn { width: 34px; height: 34px; border-radius: 50%; border: 2px dashed var(--gold); cursor: pointer; flex: none; box-shadow: inset 0 -4px 8px rgba(0,0,0,.35), inset 0 3px 6px rgba(255,255,255,.35); }
+    .check-row { display: flex; align-items: center; gap: 8px; margin: 8px 4px; font-weight: 700; color: var(--gold-bright); text-align: left; cursor: pointer; }
+    .check-row input { width: 20px; height: 20px; accent-color: #b3261e; }
+    .pawn-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 8px; }
+    .pawn-opt { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 4px; border-radius: 12px; border: 2px solid var(--gold-border); cursor: pointer; font-weight: 700; font-size: 12.5px; position: relative; }
+    .pawn-opt .gem-big { width: 36px; height: 36px; border-radius: 50%; box-shadow: inset 0 -5px 9px rgba(0,0,0,.35), inset 0 4px 7px rgba(255,255,255,.4), 0 2px 5px #0008; }
+    .pawn-opt.sel { border-color: var(--gold-bright); box-shadow: 0 0 0 2px var(--gold); }
+    .pawn-opt.taken { opacity: .38; cursor: not-allowed; }
+    .pawn-opt.taken::after { content: "🔒"; position: absolute; top: 3px; right: 5px; font-size: 12px; }
+    .pawn-opt small { font-weight: 400; font-size: 10.5px; color: var(--ivory-dim); }
+    .pick-row { display: flex; align-items: center; gap: 14px; padding: 10px 14px; margin: 8px 0; border-radius: 14px; border: 2px solid var(--gold); cursor: pointer; font-size: 17px; font-weight: 700; }
+    .pick-row:hover { background: rgba(255, 217, 130, .1); }
+    .jodu-pair { display: inline-flex; }
+    .jodu-pair .gem-dot + .gem-dot { margin-left: -6px; }
+    .jq, .jt { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; justify-content: center; }
+    .jq button, .jt button { border: 2px solid var(--gold); background: rgba(255,240,210,.08); color: var(--ivory); border-radius: 12px; padding: 8px 10px; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
+    .jt button { min-width: 46px; font-size: 19px; }
+    .jt button.on { background: #a8571a; color: #fff; border-color: var(--gold-bright); }
+    #jodu-sum { font-size: 17px; font-weight: 700; color: var(--gold-bright); margin: 8px 0; min-height: 24px; }
+    .modal-h3 { margin: 12px 0 4px; color: var(--gold-bright); font-size: 16px; text-align: left; }
+    .hist-body { text-align: left; font-size: 14.5px; line-height: 1.5; }
+    .hist-body p { margin: 6px 0; }
+    .hist-body h3 { margin: 12px 0 2px; color: var(--gold-bright); font-size: 16px; }
+    .rank-row { display: flex; align-items: center; gap: 10px; font-size: 18px; font-weight: 700; padding: 6px 10px; border-radius: 12px; background: rgba(255,240,210,.08); margin: 5px 0; text-align: left; }
+    .rank-row .gem-dot { width: 18px; height: 18px; }
+    #toast { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); background: rgba(29,13,6,.94); color: #ffe4ad; padding: 10px 16px; border-radius: 14px; font-size: 14px; max-width: 92vw; text-align: center; display: none; z-index: 70; border: 1px solid rgba(233,183,90,.5); }
+    #shield { position: fixed; inset: 0; z-index: 40; display: none; }
+    #shield.on { display: block; }
+    #rbar { position: fixed; left: 50%; transform: translateX(-50%); top: max(6px, env(safe-area-inset-top)); z-index: 45; display: none; align-items: center; gap: 10px; padding: 4px 10px; border-radius: 12px; background: rgba(29,13,6,.9); border: 1px solid var(--gold-border); color: #ffe4ad; font-weight: 700; font-size: 13px; white-space: nowrap; }
+    #rbar.on { display: flex; }
+    #rbar button { border: 0; border-radius: 9px; padding: 4px 10px; height: 28px; font-weight: 800; font-size: 13px; background: #7b5a3b; color: #fff; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; }
+    #rbar #r-stop { background: #a3281c; }
+    #bye-overlay { flex-direction: column; text-align: center; color: #ffe4ad; }
   </style>
 </head>
 <body>
@@ -691,17 +741,16 @@
   <div id="hud-root" style="display: none;">
     <div class="hud-top">
       <div class="utility-bar hud-interactive">
-        <button id="btn-rules" class="royal-btn" type="button">Rules</button>
+        <button id="btn-menu" class="royal-btn" type="button" title="Menu">☰ Menu</button>
         <button id="btn-reset-view" class="royal-btn" type="button">Reset View</button>
         <button id="btn-audio" class="royal-btn" type="button">Sound: On</button>
       </div>
 
       <div id="in-game-dock" class="right-dock hud-interactive" style="display: none;">
+        <div class="turn-line"><span id="turn-dot" class="gem-dot"></span><span id="turn-name">Dhayam</span><span id="rec-dot">● REC</span></div>
         <div id="player-scores" class="player-scores"></div>
 
-        <div id="status-banner" class="status-banner">
-          Tap the tray to roll the <strong>Dhayakattai</strong>!
-        </div>
+        <div id="status-banner" class="status-banner">Tap the tray to roll the <strong>Dhayakattai</strong>!</div>
 
         <div id="roll-tray" class="roll-tray" role="button" tabindex="0" aria-label="Roll the dhayakattai">
           <div id="roll-tray-title" class="roll-tray-title">Tap here to roll the dhayakattai</div>
@@ -710,100 +759,214 @@
 
         <div class="tally-panel">
           <div id="tally-grid" class="tally-grid"></div>
-          <div id="special-actions" class="special-actions"></div>
+          <div id="special-actions" class="special-actions">
+            <button id="btn-all6" class="royal-btn special-btn hidden" type="button">★ Bring all 6 coins out (uses 1 + 5)</button>
+            <button id="btn-jodu" class="royal-btn special-btn hidden" type="button">⚯ Move these two together as a jodu</button>
+          </div>
           <div class="action-row">
             <button id="btn-undo" class="royal-btn" type="button">↶ Undo</button>
             <button id="btn-redo" class="royal-btn" type="button">Redo ↷</button>
-            <button id="btn-next" class="royal-btn next-btn" type="button">Next →</button>
+            <button id="btn-next" class="royal-btn next-btn" type="button">Next ➜</button>
           </div>
         </div>
       </div>
     </div>
 
-    <div id="bottom-hint" class="bottom-hint">Drag to orbit · Scroll to zoom · Tap highlighted pawns to move</div>
+    <div id="bottom-hint" class="bottom-hint">Drag to orbit · Scroll to zoom · Tap a number, then a pawn</div>
   </div>
 
-  <!-- Title / Setup Overlay -->
+  <!-- Setup (new game) -->
   <div id="title-overlay" class="overlay-backdrop">
     <div class="royal-modal">
       <h1 class="game-title">DHAYAM</h1>
-      <p class="game-subtitle">Traditional Royal Indian Tabletop Race Game in 3D</p>
+      <p class="game-subtitle">தாயம் · Traditional Royal Indian Tabletop Race Game in 3D</p>
 
       <div class="setup-section">
         <div class="setup-label">Players</div>
         <div id="player-count-row" class="count-row">
           <button class="count-btn" data-count="2" type="button">2 Players</button>
-          <button class="count-btn active" data-count="3" type="button">3 Players</button>
-          <button class="count-btn" data-count="4" type="button">4 Players</button>
+          <button class="count-btn" data-count="3" type="button">3 Players</button>
+          <button class="count-btn active" data-count="4" type="button">4 Players</button>
         </div>
       </div>
 
       <div class="setup-section">
-        <div class="setup-label">Seats &amp; Gemstones</div>
+        <div class="setup-label">Player 1 sits at the bottom, then clockwise · tap a pawn to change it · tick 🤖 for a computer player</div>
         <div id="seat-list" class="seat-list"></div>
       </div>
 
-      <button id="btn-start-game" class="royal-btn primary start-cta" type="button">Start Match</button>
+      <button id="btn-start-game" class="royal-btn primary block start-cta" type="button">Start new game</button>
+      <button id="btn-random-game" class="royal-btn block" type="button">🎲 Start random game</button>
+      <label class="check-row"><input type="checkbox" id="rec-new"> ⏺ Record this game from the start</label>
+      <button id="btn-resume" class="royal-btn primary block" type="button" style="display:none">Continue saved game</button>
+      <button id="btn-load2" class="royal-btn block" type="button" data-nofs>📂 Load saved game</button>
+      <button id="btn-play2" class="royal-btn block" type="button" data-nofs>▶ Play a recording</button>
+      <button id="btn-rules2" class="royal-btn block" type="button">How to play</button>
     </div>
   </div>
 
-  <!-- Rules Modal -->
-  <div id="rules-overlay" class="overlay-backdrop hidden">
+  <!-- Menu -->
+  <div id="menu-overlay" class="overlay-backdrop hidden">
     <div class="royal-modal">
-      <h2 class="game-title" style="font-size: 28px; margin-bottom: 8px;">How to Play Dhayam</h2>
-      <div class="rules-body">
-        <h3>Aim</h3>
-        <p>Be the first player to guide all <strong>6</strong> gemstone pawns around the board from your <strong>Veedu</strong> (centre home) to <strong>Pazhuthal</strong> (finish).</p>
-
-        <h3>Throwing the Dhayakattai</h3>
-        <ul>
-          <li>Roll both brass rods and sum their pips (0, 1, 2, 3). Two blanks (0+0) count as <strong>12</strong>.</li>
-          <li>Rolling <strong>Dhayam (1)</strong>, <strong>5</strong>, <strong>6</strong>, or <strong>12</strong> earns another throw. Rolling <strong>2</strong>, <strong>3</strong>, or <strong>4</strong> ends throwing.</li>
-          <li>All throws are stored in your tally and <strong>all throws must be used</strong> (if impossible in any order, all throws are cancelled).</li>
-        </ul>
-
-        <h3>Starting — Thoyardhu</h3>
-        <ul>
-          <li>You cannot move until you roll your first <strong>Dhayam (1)</strong>.</li>
-          <li>A <strong>1</strong> or <strong>5</strong> brings a pawn out of Veedu. While any pawn remains in Veedu, a <strong>1</strong> can only be used to bring a pawn out.</li>
-          <li>If all 6 pawns are in Veedu and you roll both a <strong>1</strong> and a <strong>5</strong>, you may bring <strong>all 6 out together</strong>!</li>
-        </ul>
-
-        <h3>Vettudhal (Cutting) &amp; Safe Squares</h3>
-        <ul>
-          <li>Crossed squares (<strong>X</strong>) are safe for all players.</li>
-          <li>Landing on an opponent's pawn on a plain square cuts it back to its Veedu and grants <strong>one extra round per opponent cut</strong>.</li>
-          <li>You must cut at least one opponent pawn before climbing your <strong>Malai</strong>.</li>
-        </ul>
-
-        <h3>Jodu (Pairing)</h3>
-        <ul>
-          <li>Two of your pawns on the same square of your own starting column can join into a <strong>Jodu</strong>.</li>
-          <li>A Jodu moves using throws with an <strong>even sum</strong>, advancing <strong>half that sum</strong> (select multiple tally chips to combine them).</li>
-          <li>Single pawns cannot cut a Jodu and shelter beside it; the Jodu owner's single pawn or an opponent's Jodu cuts them.</li>
-        </ul>
-
-        <h3>Malai, Dokku &amp; Pazhuthal</h3>
-        <ul>
-          <li>Your <strong>Malai</strong> climb is private and safe except its final shared corner, <strong>Dokku</strong>, where coins can still be cut.</li>
-          <li>Exact count required to finish: from Dokku, a single pawn needs <strong>1</strong>; a Jodu needs <strong>2</strong> or <strong>1+1</strong>.</li>
-        </ul>
-      </div>
-      <button id="btn-close-rules" class="royal-btn primary" type="button" style="margin-top: 12px; width: 100%;">Close Rules</button>
+      <h2 class="game-title" style="font-size: 28px; margin-bottom: 8px;">தாயம் · Dhayam</h2>
+      <button id="m-full" class="royal-btn block" type="button">⛶ Full screen: Off</button>
+      <button id="m-auto" class="royal-btn block" type="button">Auto-move: On</button>
+      <p class="menu-note">Auto-move: when only one pawn can use the number you tap, it moves by itself. Turn off to always tap the pawn yourself.</p>
+      <button id="m-hist" class="royal-btn block" type="button">📜 Dhayakattai history</button>
+      <button id="m-rules" class="royal-btn block" type="button">How to play</button>
+      <button id="m-save" class="royal-btn block" type="button">💾 Save game to file</button>
+      <button id="m-load" class="royal-btn block" type="button" data-nofs>📂 Load saved game</button>
+      <button id="m-rec" class="royal-btn block" type="button">⏺ Start recording</button>
+      <button id="m-play" class="royal-btn block" type="button" data-nofs>▶ Play a recording</button>
+      <button id="m-view" class="royal-btn block" type="button">🎥 Reset view</button>
+      <button id="m-new" class="royal-btn block" type="button">New game</button>
+      <button id="m-close" class="royal-btn primary block" type="button">Back to game</button>
     </div>
   </div>
 
-  <!-- Victory Overlay -->
+  <!-- Which coin? -->
+  <div id="pick-overlay" class="overlay-backdrop top hidden">
+    <div class="royal-modal">
+      <h2 class="game-title" style="font-size: 26px;">Which coin?</h2>
+      <div id="pick-list"></div>
+      <button id="pick-cancel" class="royal-btn block" type="button">Cancel</button>
+    </div>
+  </div>
+
+  <!-- Jodu move -->
+  <div id="jodu-overlay" class="overlay-backdrop top hidden">
+    <div class="royal-modal">
+      <h2 class="game-title" style="font-size: 26px;">Jodu move</h2>
+      <p id="jodu-info" class="game-subtitle"></p>
+      <h3 class="modal-h3">Quick picks</h3><div class="jq" id="jodu-quick"></div>
+      <h3 class="modal-h3">Or combine throws</h3><div class="jt" id="jodu-throws"></div>
+      <div id="jodu-sum"></div>
+      <button id="jodu-go" class="royal-btn primary block" type="button" disabled>Move jodu</button>
+      <button id="jodu-cancel" class="royal-btn block" type="button">Cancel</button>
+    </div>
+  </div>
+
+  <!-- Pawn colour picker -->
+  <div id="pawn-overlay" class="overlay-backdrop top hidden">
+    <div class="royal-modal">
+      <h2 class="game-title" style="font-size: 26px;">Choose a pawn</h2>
+      <div id="pawn-grid" class="pawn-grid"></div>
+      <button id="pawn-close" class="royal-btn block" type="button">Close</button>
+    </div>
+  </div>
+
+  <!-- History -->
+  <div id="hist-overlay" class="overlay-backdrop top hidden">
+    <div class="royal-modal">
+      <h2 class="game-title" style="font-size: 26px;">Dhayakattai history</h2>
+      <div class="hist-body">
+        <h3>The name</h3>
+        <p>The game takes its name from <b>தாயம் (Dhayam)</b> — the opening throw of one. It belongs to Tamil Nadu and is a cousin of the north Indian race game Pachisi. The two long dice are the <b>dhayakattai</b>.</p>
+        <h3>The dice</h3>
+        <p>Each dhayakattai is a long four-sided bar, usually of brass, with punched ring-and-dot marks for 0, 1, 2 and 3 on its long faces. Families without brass dice threw six cowrie shells instead.</p>
+        <h3>Indus Valley — about 4,500 years ago</h3>
+        <p>Four-sided long dice, alongside cube dice, have been dug up at Indus Valley cities from the middle of the third millennium BCE. Many already carried the same ring-and-dot marks you see on dhayakattai today.</p>
+        <h3>The Rigveda</h3>
+        <p>India's oldest text speaks of dice carved from the wood of the Vibhitaka tree — dice games were part of life even then.</p>
+        <h3>The Mahabharata</h3>
+        <p>The most famous dice game of all: Shakuni, with Duryodhana, persuaded King Dhritarashtra to hold a game of dice, and Yudhishthira lost his kingdom, his brothers and finally himself. A popular legend says Shakuni's dice were magical and always showed the number he called. The scene is carved in stone at the Lepakshi temple.</p>
+        <h3>Keezhadi, Tamil Nadu</h3>
+        <p>In 2022, archaeologists at Keezhadi near Madurai found a small rectangular ivory die — about 4.5 cm long — marked with ring-and-dot signs for one, two, three and four on its four sides. Tamil literature calls such dice <b>pagadaikai</b>. The Keezhadi settlement goes back to around 200 BCE, the Sangam age.</p>
+        <h3>Today</h3>
+        <p>The same four-sided bars are still thrown in Tamil homes on brass, wooden or cloth boards, and the calls — <i>dhayam, eeranju, moovaaru, iru pannandu</i> — are kept alive by memory alone.</p>
+        <p style="font-size:12px;color:var(--ivory-dim);margin-top:12px">Sources: Wikipedia (Dayakattai, Long dice, Shakuni); Harappa.com; Keezhadi excavation reports (Deccan Herald, DT Next, Arkeonews).</p>
+      </div>
+      <button id="hist-close" class="royal-btn primary block" type="button">Close</button>
+    </div>
+  </div>
+
+  <!-- Rules -->
+  <div id="rules-overlay" class="overlay-backdrop top hidden">
+    <div class="royal-modal">
+      <h2 class="game-title" style="font-size: 28px; margin-bottom: 8px;">How to play</h2>
+      <div class="rules-body">
+        <p><b>Words of the game:</b> <i>Dhayam</i> (a throw of 1) · <i>Veedu</i> (the centre square where your coins start, and where a cut coin returns) · <i>Thoyardhu</i> (bringing a coin out of the Veedu) · <i>Vettudhal</i> (cutting an opponent's coin — it goes back to its Veedu) · <i>Pazha kaai</i> (a coin nearing victory) · <i>Malai</i> (the final climb) · <i>Dokku</i> (the last spot of the Malai — shared by everyone) · <i>Pazhuthal</i> (a coin finished) · <i>Jodu</i> (two coins joined)</p>
+        <p><b>Pawns:</b> Amber · Blue · Red · Green · Diamond · Pearl · Black · Violet · Pink · Lavender</p>
+        <h3>The aim</h3>
+        <p>Be the first to take all six of your coins round the board and finish them — <b>Pazhuthal</b>.</p>
+        <h3>Throwing the dhayakattai</h3>
+        <ul><li>Throw both brass dhayakattai and add their dots. Two blank faces count as <b>12</b>.</li>
+        <li>A <b>Dhayam (1), 5, 6 or 12</b> earns another throw. A <b>2, 3 or 4</b> ends your throwing.</li>
+        <li>Every throw is kept in your tally until you use it.</li></ul>
+        <h3>Starting — Thoyardhu</h3>
+        <ul><li>You cannot move until you throw your first <b>Dhayam</b>. In that turn, every throw counts.</li>
+        <li>A <b>Dhayam</b> or a <b>5</b> brings one coin out of the Veedu onto your coloured square.</li>
+        <li>While any coin is still in the Veedu, a <b>Dhayam can only be used to bring a coin out</b>.</li>
+        <li>If all six coins are in the Veedu and you throw both a Dhayam and a 5 in the same turn, you may bring <b>all six out together</b>.</li></ul>
+        <h3>The route</h3>
+        <ul><li>From your coloured square the coin goes down your own column, round the whole board, and back up your own arm.</li>
+        <li>Then it climbs the <b>Malai</b> along the outside of your arm. The Malai is yours alone and safe — except its last spot, Dokku.</li>
+        <li>The last spot of the Malai is <b>Dokku</b>. From Dokku, only a <b>Dhayam</b> gives <b>Pazhuthal</b>.</li>
+        <li><b>Dokku is one shared spot for everyone</b>, though each player's coins sit at their own corner. When your coin reaches Dokku, it cuts every opponent's <b>single coin</b> waiting on Dokku; a <b>Jodu</b> reaching Dokku cuts <b>everyone</b> there, Jodus included. There is no shelter on Dokku. So a coin waiting on Dokku for its Dhayam can be sent back to its Veedu.</li>
+        <li>Every coin must finish with the exact count — no overshooting.</li>
+        <li>A coin that has travelled most of the way round is a <b>Pazha kaai</b> (it wears a golden charm) — that is when players beg each other not to cut it!</li>
+        <li>Every player's coins follow the same route from their own side.</li></ul>
+        <h3>Vettudhal</h3>
+        <ul><li>Land on an opponent's coin on a plain square and you cut it (<i>vettudhal</i>) — it goes back to its <b>Veedu</b>. If that player has several coins there, all of them go back.</li>
+        <li>You get <b>one extra round for each opponent</b> you cut on that square.</li>
+        <li><b>Crossed squares are safe</b> — any number of coins, from any player, can share them.</li>
+        <li>You <b>cannot climb the Malai until you have cut at least one coin</b>. Until then your coins wait at the foot of the Malai, where they can still be cut.</li>
+        <li>You can undo a Vettudhal until you throw your extra turn. If the extra throws cannot all be used, the Vettudhal is undone automatically.</li></ul>
+        <h3>Jodu</h3>
+        <ul><li>Two of your coins on the same square of your own column can join as a <b>Jodu</b> and stay joined to the end.</li>
+        <li>A Jodu moves with throws whose total is even and moves half that total — 6 moves it 3, 5 + 3 moves it 4, 1 + 2 + 3 moves it 3.</li>
+        <li>A single coin cannot cut a Jodu; it rests beside it, and coins resting there are sheltered from other single coins.</li>
+        <li>The Jodu owner's own coin landing there cuts every coin sheltering under it. Another player's Jodu landing there cuts everyone on the square, Jodu included.</li>
+        <li>From Dokku, a Jodu needs a 2 or two Dhayams for Pazhuthal.</li></ul>
+        <h3>Using your throws</h3>
+        <ul><li><b>All throws must be used.</b> If they cannot all be used in any order, they are all cancelled.</li>
+        <li>Tap a number, then a pawn (or a pawn, then a number). Undo and Redo freely, then tap <b>Next</b>.</li>
+        <li>In 3D: drag to turn the board, pinch or scroll to zoom, and use <b>Reset View</b> to go back.</li></ul>
+      </div>
+      <button id="btn-close-rules" class="royal-btn primary block" type="button">Got it</button>
+    </div>
+  </div>
+
+  <!-- Finishing places -->
   <div id="victory-overlay" class="overlay-backdrop hidden">
     <div class="royal-modal">
-      <h2 id="victory-title" class="game-title" style="font-size: 34px;">Pazhuthal Victory!</h2>
-      <p id="victory-subtitle" class="game-subtitle">All 6 gemstone pawns have finished the royal journey.</p>
-      <div style="display: flex; gap: 10px; justify-content: center; margin-top: 16px;">
-        <button id="btn-rematch" class="royal-btn primary" type="button" style="flex: 1;">Play Again</button>
-        <button id="btn-setup" class="royal-btn" type="button" style="flex: 1;">Change Setup</button>
-      </div>
+      <h2 class="game-title" style="font-size: 34px;">🏆 வெற்றி!</h2>
+      <div id="ranks" style="margin: 12px 0;"></div>
+      <button id="btn-rematch" class="royal-btn primary block" type="button">Play again</button>
+      <button id="btn-setup" class="royal-btn block" type="button">Change setup</button>
     </div>
   </div>
+
+  <!-- Leave? -->
+  <div id="exit-overlay" class="overlay-backdrop topmost hidden">
+    <div class="royal-modal">
+      <h2 class="game-title" style="font-size: 26px;">Leave the game?</h2>
+      <p>Your game is saved — tap <b>Continue saved game</b> next time to carry on.</p>
+      <button id="ex-stay" class="royal-btn primary block" type="button">Stay</button>
+      <button id="ex-leave" class="royal-btn block" type="button">Leave</button>
+    </div>
+  </div>
+
+  <div id="bye-overlay" class="overlay-backdrop topmost hidden">
+    <div style="font-size:48px">👋</div>
+    <div style="font-size:22px;font-weight:800;margin:8px 0">Game saved</div>
+    <div style="font-size:16px;line-height:1.5">Press your phone's <b>Back</b> button to close.<br>Tap anywhere to keep playing.</div>
+  </div>
+
+  <!-- Question -->
+  <div id="ask-overlay" class="overlay-backdrop topmost hidden">
+    <div class="royal-modal">
+      <h2 class="game-title" style="font-size: 26px;">Dhayam</h2>
+      <p id="ask-msg" style="white-space: pre-line; font-size: 15px;"></p>
+      <button id="ask-ok" class="royal-btn primary block" type="button">Continue</button>
+      <button id="ask-no" class="royal-btn block" type="button">Cancel</button>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+  <input type="file" id="file-in" accept=".json,application/json,text/plain" style="display:none">
+  <div id="shield"></div>
+  <div id="rbar"><span id="r-info">▶ Replay</span><button id="r-pause" type="button" aria-label="Pause">❚❚</button><button id="r-stop" type="button">■ Stop</button></div>
 
   <script type="module" src="dist/bundle.js"></script>
 </body>
