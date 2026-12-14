@@ -61,8 +61,13 @@ None. No file was removed or renamed.
   - Malai and Dokku: a single coin is slightly smaller than on the track; extra coins are smaller still and line up beside the spot.
   - Coins at home in the centre and finished coins are smaller and use the 2D game's places, so they no longer overlap.
 - Player name labels stay on the board below the end of each player's arm, in their colour, and turn with the board. Seats with no player have no label.
-- Diamond is now called Topaz and is a clearer pale blue (3D pawn, ribbon colour and coin picture), so it no longer looks like Pearl. The colour id inside save files and recordings is still `diamond`, so 2D and older 3D save files load as before. Old player names "Diamond" are treated as a default name.
+- Diamond is now called Topaz and is a clear blue (3D pawn, ribbon colour and coin picture), so it no longer looks like Pearl. The colour id inside save files and recordings is still `diamond`, so 2D and older 3D save files load as before. Old player names "Diamond" are treated as a default name.
 - Changed picture: `assets/images/coins/coin_diamond.webp` (tinted blue for Topaz).
+
+## Fourth round: dark board fix and a bluer Topaz
+- Fixed the board top showing a large black area on some phones and graphics cards, with only the near edge showing the pattern. The smaller copies of the board picture that the graphics card makes for far-away parts of the board (mipmaps) came out black on that hardware. The game now makes those smaller copies itself from the board picture, so the whole board shows its colours at every distance and angle.
+- Topaz is about 20% bluer again (3D pawn, ribbon colour and coin picture) so it is clearly different from Pearl.
+- Coins that share a square were checked again against the 2D layout: every group of 2 to 6 coins stays inside its square, and 7 or more coins show one coin per player with a count.
 
 Browser storage keys used: `dhayam3d_save`, `dhayam3d_setup`, `dhayam3d_auto`, `dhayam3d_full`, `dhayam3d_rec`.
 

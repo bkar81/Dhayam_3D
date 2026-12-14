@@ -1147,7 +1147,26 @@ export class DhayamScene3D {
           x.fillText(r.text, -w / 2 + 56, 1);
           x.restore();
         });
+        // Build the smaller copies (mipmaps) ourselves. Some graphics drivers fill GPU-made
+        // mipmaps of a canvas texture with black, which blacked out the far part of the board.
+        const levels: HTMLCanvasElement[] = [cv];
+        for (let size = S / 2; size >= 1; size /= 2) {
+          const prev = levels[levels.length - 1];
+          const c = document.createElement('canvas');
+          c.width = c.height = size;
+          const cx2 = c.getContext('2d');
+          if (cx2) {
+            cx2.imageSmoothingEnabled = true;
+            cx2.imageSmoothingQuality = 'high';
+            cx2.drawImage(prev, 0, 0, size, size);
+          }
+          levels.push(c);
+        }
         const tex = new THREE.CanvasTexture(cv);
+        tex.mipmaps = levels as unknown as THREE.Texture['mipmaps'];
+        tex.generateMipmaps = false;
+        tex.minFilter = THREE.LinearMipmapLinearFilter;
+        tex.magFilter = THREE.LinearFilter;
         tex.colorSpace = THREE.SRGBColorSpace;
         tex.anisotropy = 8;
         const old = this.boardTex;

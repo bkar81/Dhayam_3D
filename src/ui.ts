@@ -15,7 +15,7 @@ export const BOT = '<img class="bot" src="assets/images/bot.svg" alt="computer">
 
 /** The 2D game's colours for each pawn (used for the board's name ribbons). */
 export const HEX2D: Record<string, string> = {
-  amber: '#d98a0e', blue: '#2a5ad8', red: '#cc1f2a', green: '#1e9a3e', diamond: '#5c86d0',
+  amber: '#d98a0e', blue: '#2a5ad8', red: '#cc1f2a', green: '#1e9a3e', diamond: '#3f88d0',
   pearl: '#b39a6a', black: '#2b2d33', violet: '#6c2bb0', pink: '#e0558a', lavender: '#9476d6',
 };
 export const coinSrc = (color: string): string => `assets/images/coins/coin_${gemOf(color)}.webp`;
