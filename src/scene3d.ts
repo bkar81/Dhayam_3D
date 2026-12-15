@@ -2,10 +2,10 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { buildGemCoin, gemMaterial } from './gemcoin';
 import {
   DiceRollResult,
   GameState,
-  GEM_PALETTES,
   MoveOption,
   Piece,
 } from './types';
@@ -76,7 +76,6 @@ export class DhayamScene3D {
   public camera: THREE.PerspectiveCamera;
   public controls: OrbitControls;
 
-  private pawnTemplate: THREE.Group | null = null;
   private dieTemplate: THREE.Group | null = null;
   private pawns = new Map<string, PawnVisual>();
   private pawnGroup = new THREE.Group();
@@ -212,13 +211,11 @@ export class DhayamScene3D {
 
   public async loadModels(): Promise<void> {
     const loader = new GLTFLoader();
-    const [pawnGltf, dieGltf, frameGltf] = await Promise.all([
-      loader.loadAsync('assets/models/pawn.glb'),
+    const [dieGltf, frameGltf] = await Promise.all([
       loader.loadAsync('assets/models/dhayakattai.glb'),
       loader.loadAsync('assets/models/board_frame.glb'),
     ]);
 
-    this.pawnTemplate = pawnGltf.scene;
     this.dieTemplate = dieGltf.scene;
 
     // Add carved wooden board frame
@@ -469,40 +466,20 @@ export class DhayamScene3D {
     }
     this.pawns.clear();
 
-    if (!this.pawnTemplate) return;
-
     for (const piece of state.pieces) {
       const player = state.players[piece.playerIndex];
-      const pal = GEM_PALETTES[player.gem];
-
-      const gemMat = new THREE.MeshPhysicalMaterial({
-        color: new THREE.Color(pal.hex),
-        emissive: new THREE.Color(pal.emissive),
-        emissiveIntensity: 0.45,
-        roughness: pal.roughness,
-        metalness: pal.metalness,
-        clearcoat: 1.0,
-        clearcoatRoughness: 0.06,
-      });
+      const gemMat = gemMaterial(player.gem);
 
       const root = new THREE.Group();
       root.userData.pieceId = piece.id;
 
       const makeSubPawn = (scale: number): THREE.Group => {
-        const clone = this.pawnTemplate!.clone(true);
-        clone.scale.setScalar(scale);
-        clone.traverse((child) => {
-          if ((child as THREE.Mesh).isMesh) {
-            const m = child as THREE.Mesh;
-            m.castShadow = true;
-            m.receiveShadow = true;
-            m.userData.pieceId = piece.id;
-            if (m.name.includes('Gem')) {
-              m.material = gemMat;
-            }
-          }
+        const coin = buildGemCoin(player.gem);
+        coin.scale.setScalar(scale);
+        coin.traverse((child) => {
+          if ((child as THREE.Mesh).isMesh) child.userData.pieceId = piece.id;
         });
-        return clone;
+        return coin;
       };
 
       const primaryMesh = makeSubPawn(0.76);

@@ -22,6 +22,8 @@ import {
   tapTargets,
   toView,
   validGame,
+  isOldDefaultName,
+  PICK_ORDER,
 } from './rules';
 import { decideAI, randomGame } from './ai';
 import { DhayamScene3D } from './scene3d';
@@ -134,7 +136,7 @@ function ribbonText(q: EnginePlayer): string {
   if (!g) return '';
   const order = g.players.indexOf(q) + 1;
   const nm = (q.name || '').trim();
-  const isDef = !nm || Object.values(NAMES).includes(nm) || nm === 'Diamond' || /^Player \d$/.test(nm);
+  const isDef = !nm || isOldDefaultName(nm) || /^Player \d$/.test(nm);
   return `${isDef ? 'Player ' + order : nm} · ${NAMES[q.color] || q.color}`;
 }
 
@@ -1209,7 +1211,7 @@ function loadSeats(): { count: number; seats: SeatSt[] } {
 function saveSeats(): void {
   lsSet(KEY.setup, JSON.stringify(seatsSt));
 }
-const isDefaultName = (n: string) => !n || Object.values(NAMES).includes(n) || n === 'Gold' || n === 'Diamond';
+const isDefaultName = (n: string) => !n || isOldDefaultName(n);
 function drawSeats(): void {
   $('player-count-row')
     .querySelectorAll<HTMLButtonElement>('.count-btn')
@@ -1241,7 +1243,7 @@ function openPawnPicker(k: number): void {
   const grid = $('pawn-grid');
   grid.innerHTML = '';
   const used = seatsSt.seats.slice(0, seatsSt.count).map((s, i) => (i === k ? null : s.color));
-  E.ALL_COLORS.forEach((c) => {
+  PICK_ORDER.forEach((c) => {
     const owner = used.indexOf(c);
     const o = document.createElement('div');
     o.className = 'pawn-opt' + (seatsSt.seats[k].color === c ? ' sel' : '') + (owner >= 0 ? ' taken' : '');

@@ -10,6 +10,8 @@ None. No file was removed or renamed.
 - `src/dhayam2d/engine.js`, `src/dhayam2d/ai.js`, `src/dhayam2d/test.js`: copies of the 2D game's `src/engine.js`, `src/ai.js` and `src/test.js` (one header comment added). The 3D game now uses the exact same rules engine and computer player as the 2D game.
 - `src/dhayam2d/engine.d.ts`, `src/dhayam2d/ai.d.ts`: TypeScript types for those files.
 - `tests/*.json`: the 2D game's test positions. They load in the 3D game with Menu > Load.
+- `src/gemcoin.ts`: builds the 3D gem coins.
+- `assets/textures/gems/*.webp`: gem and gold pictures for the coins.
 - `CHANGES.md`: this file.
 - Pictures copied from the 2D game:
   - `assets/textures/boards/board_silk.webp`, `assets/textures/boards/board_emperors.webp` (the two 2D boards, selectable in 3D)
@@ -71,11 +73,19 @@ None. No file was removed or renamed.
 
 Browser storage keys used: `dhayam3d_save`, `dhayam3d_setup`, `dhayam3d_auto`, `dhayam3d_full`, `dhayam3d_rec`.
 
+## Fifth round: gem coins
+- Every coin is now a 3D gem coin: a gem head and body, a gold beaded ring at the neck and a gold lotus base. The gems use Karthik's own gem pictures; the gold ring and base use his beaded and lotus strip pictures. New file `src/gemcoin.ts` builds the coin; `src/scene3d.ts` uses it instead of `assets/models/pawn.glb` (that file is no longer loaded and can stay in the repo or be deleted).
+- The 10 coins and their names: Topaz, Amber, Sapphire, Tanzanite, Amethyst, Pink, Ruby, Emerald, Black, Diamond. The colour picker and the rules page show them in that order.
+- Colour ids inside save files and recordings are unchanged (Topaz = `diamond`, Sapphire = `blue`, Tanzanite = `violet`, Amethyst = `lavender`, Ruby = `red`, Emerald = `green`, Diamond = `pearl`), so 2D and older 3D save files still load. A player still called by an old colour name (Blue, Pearl, Violet and so on) gets the new name when the file loads; names people typed are kept.
+- Ribbon colours, board colours and the coin pictures match the new gems. New coin pictures are renders of the 3D coins.
+- New mats for Topaz and Tanzanite from Karthik's pictures.
+- New folder `assets/textures/gems/`: `gem_<id>.webp` for each colour, `gold_beads.webp`, `gold_lotus.webp`. Only the colours in a game are loaded.
+
 ## Testing
 - `node src/dhayam2d/test.js` runs the 2D rule tests: 58 passed.
-- A scripted run of the whole page (setup, full computer games, human turns, undo/redo, save, load of every test file, record and replay, back button, dialogs, ribbons, mats, board picker, zoom, crowded-square close-up, Topaz name): 99 checks passed.
+- A scripted run of the whole page (setup, full computer games, human turns, undo/redo, save, load of every test file, record and replay, back button, dialogs, ribbons, mats, board picker, zoom, crowded-square close-up, Topaz name): 99 checks passed (updated for the new colour names). A separate check loads an old save with Blue, Pearl, Violet and Gold players and gets Sapphire, Diamond, Tanzanite (typed name kept) and Amber.
 - A position check: every Malai, Dokku and track spot is apart from the others; Dokku is about 0.6 squares from Malai 5, like 2D. Coins sharing a square stay inside it without overlapping.
-- Not checked in a real browser, and no screenshots could be made here. Please look at the board in a browser, especially coins sharing a square and the Topaz colour.
+- Not checked in a real browser, and no screenshots could be made here. Please look at the board in a browser, especially the gem coins up close, coins sharing a square, and the Topaz colour.
 
 ## Rebuilding dist/bundle.js
 ```

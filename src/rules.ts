@@ -10,9 +10,17 @@ export { E };
 export type { EngineGame, EnginePlayer, Throw };
 
 export const NAMES: Record<string, string> = {
-  amber: 'Amber', blue: 'Blue', red: 'Red', green: 'Green', diamond: 'Topaz', // id stays 'diamond' so 2D save files still load
-  pearl: 'Pearl', black: 'Black', violet: 'Violet', pink: 'Pink', lavender: 'Lavender',
+  // ids stay the same as the 2D game so old save files still load; only the names changed
+  diamond: 'Topaz', amber: 'Amber', blue: 'Sapphire', violet: 'Tanzanite', lavender: 'Amethyst',
+  pink: 'Pink', red: 'Ruby', green: 'Emerald', black: 'Black', pearl: 'Diamond',
 };
+
+/** Colour names used before the gem coins. A player still called by one of these gets the new name. */
+export const OLD_NAMES = ['Blue', 'Red', 'Green', 'Lavender', 'Pearl', 'Violet', 'Diamond', 'Gold', 'Topaz', 'Amber', 'Pink', 'Black',
+  'Sapphire', 'Ruby', 'Emerald', 'Amethyst', 'Tanzanite'];
+/** The order the coins are shown in the colour picker. */
+export const PICK_ORDER = ['diamond', 'amber', 'blue', 'violet', 'lavender', 'pink', 'red', 'green', 'black', 'pearl'];
+export const isOldDefaultName = (n: string): boolean => OLD_NAMES.includes(n) || Object.values(NAMES).includes(n);
 
 export function gemOf(color: string): GemColorId {
   return (color in GEM_PALETTES ? color : 'amber') as GemColorId;
@@ -153,6 +161,7 @@ export function validGame(x: any): string | null {
       if (p.color === 'gold') p.color = 'amber';
       if (!E.ALL_COLORS.includes(p.color) || x.players.some((q: any) => q !== p && q.color === p.color)) p.color = E.COLORS[p.seat];
       p.name = String(p.name || NAMES[p.color]).slice(0, 14);
+      if (isOldDefaultName(p.name)) p.name = NAMES[p.color];
     }
     if (!Number.isInteger(x.turn) || x.turn < 0 || x.turn >= x.players.length) return 'bad turn';
     if (!['roll', 'rolling', 'move', 'done'].includes(x.phase)) return 'bad phase';

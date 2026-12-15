@@ -26,20 +26,20 @@ export interface GemPalette {
 }
 
 export const GEM_PALETTES: Record<GemColorId, GemPalette> = {
-  blue:     { id: 'blue',     label: 'Blue',     hex: '#1c56d8', emissive: '#071b52', roughness: 0.12, metalness: 0.08 },
-  amber:    { id: 'amber',    label: 'Amber',    hex: '#d98218', emissive: '#4d2704', roughness: 0.14, metalness: 0.10 },
-  red:      { id: 'red',      label: 'Red',      hex: '#cc1b2c', emissive: '#4a060e', roughness: 0.12, metalness: 0.08 },
-  green:    { id: 'green',    label: 'Green',    hex: '#1c9e44', emissive: '#063814', roughness: 0.12, metalness: 0.08 },
-  lavender: { id: 'lavender', label: 'Lavender', hex: '#8c42d6', emissive: '#2c0d52', roughness: 0.14, metalness: 0.08 },
-  diamond:  { id: 'diamond',  label: 'Topaz',    hex: '#6aa2ee', emissive: '#163d6e', roughness: 0.06, metalness: 0.18 },
-  pearl:    { id: 'pearl',    label: 'Pearl',    hex: '#f3efe6', emissive: '#3d372b', roughness: 0.22, metalness: 0.12 },
-  black:    { id: 'black',    label: 'Black',    hex: '#2b2d36', emissive: '#0c0d12', roughness: 0.14, metalness: 0.25 },
-  violet:   { id: 'violet',   label: 'Violet',   hex: '#57128a', emissive: '#1e0436', roughness: 0.14, metalness: 0.10 },
-  pink:     { id: 'pink',     label: 'Pink',     hex: '#e85d99', emissive: '#4d132d', roughness: 0.14, metalness: 0.08 },
+  blue:     { id: 'blue',     label: 'Sapphire', hex: '#1236a8', emissive: '#040c3a', roughness: 0.12, metalness: 0.08 },
+  amber:    { id: 'amber',    label: 'Amber', hex: '#e07a08', emissive: '#4d2704', roughness: 0.14, metalness: 0.10 },
+  red:      { id: 'red',      label: 'Ruby', hex: '#b0101e', emissive: '#3a0408', roughness: 0.12, metalness: 0.08 },
+  green:    { id: 'green',    label: 'Emerald', hex: '#0f8a40', emissive: '#032a12', roughness: 0.12, metalness: 0.08 },
+  lavender: { id: 'lavender', label: 'Amethyst', hex: '#7a1fa8', emissive: '#260938', roughness: 0.14, metalness: 0.08 },
+  diamond:  { id: 'diamond',  label: 'Topaz', hex: '#139fe0', emissive: '#063a54', roughness: 0.06, metalness: 0.18 },
+  pearl:    { id: 'pearl',    label: 'Diamond', hex: '#8f98b8', emissive: '#2a2e3c', roughness: 0.22, metalness: 0.12 },
+  black:    { id: 'black',    label: 'Black', hex: '#2b2d33', emissive: '#0c0d12', roughness: 0.14, metalness: 0.25 },
+  violet:   { id: 'violet',   label: 'Tanzanite', hex: '#4a2ec8', emissive: '#160c44', roughness: 0.14, metalness: 0.10 },
+  pink:     { id: 'pink',     label: 'Pink', hex: '#d8609e', emissive: '#4d132d', roughness: 0.14, metalness: 0.08 },
 };
 
 export const GEM_COLOR_LIST: GemColorId[] = [
-  'blue', 'amber', 'red', 'green', 'lavender', 'diamond', 'pearl', 'black', 'violet', 'pink'
+  'diamond', 'amber', 'blue', 'violet', 'lavender', 'pink', 'red', 'green', 'black', 'pearl'
 ];
 
 export type SeatSide = 0 | 1 | 2 | 3; // 0=South, 1=West, 2=North, 3=East
