@@ -11,6 +11,7 @@ None. No file was removed or renamed.
 - `src/dhayam2d/engine.d.ts`, `src/dhayam2d/ai.d.ts`: TypeScript types for those files.
 - `tests/*.json`: the 2D game's test positions. They load in the 3D game with Menu > Load.
 - `src/gemcoin.ts`: builds the 3D gem coins.
+- `assets/audio/celebrate_first.mp3`, `assets/audio/celebrate.mp3`: celebration music.
 - `assets/textures/gems/*.webp`: gem and gold pictures for the coins.
 - `CHANGES.md`: this file.
 - Pictures copied from the 2D game:
@@ -81,9 +82,17 @@ Browser storage keys used: `dhayam3d_save`, `dhayam3d_setup`, `dhayam3d_auto`, `
 - New mats for Topaz and Tanzanite from Karthik's pictures.
 - New folder `assets/textures/gems/`: `gem_<id>.webp` for each colour, `gold_beads.webp`, `gold_lotus.webp`. Only the colours in a game are loaded.
 
+## Sixth round: a celebration for every finish
+- When a player finishes (1st, 2nd, 3rd), a celebration card now appears: their coin, their name, their place with a medal, and falling confetti, with gold bursts on the board. Before this, a finish only played a short sound and a line of text, and a computer player moved on in under a second.
+- Celebration music made for the game: `assets/audio/celebrate_first.mp3` (about 5.5 seconds, a grander fanfare for 1st place) and `assets/audio/celebrate.mp3` (about 3.7 seconds, for the other places). The background music goes quieter while it plays. No music when the sound is off.
+- Play waits on the card, computer players too, until someone taps Continue (or presses Enter, Space, Escape or the phone's back button). Continue also passes the turn, so there's no separate Next tap.
+- When the last place is decided, the last finisher's card shows first, then the results screen.
+- During a replay the card shows for about 3 seconds and the replay carries on by itself.
+- Changed files: `index.html` (card and its styles), `src/main.ts`, `src/audio.ts`.
+
 ## Testing
 - `node src/dhayam2d/test.js` runs the 2D rule tests: 58 passed.
-- A scripted run of the whole page (setup, full computer games, human turns, undo/redo, save, load of every test file, record and replay, back button, dialogs, ribbons, mats, board picker, zoom, crowded-square close-up, Topaz name): 99 checks passed (updated for the new colour names). A separate check loads an old save with Blue, Pearl, Violet and Gold players and gets Sapphire, Diamond, Tanzanite (typed name kept) and Amber.
+- A scripted run of the whole page (setup, full computer games, human turns, undo/redo, save, load of every test file, record and replay, back button, dialogs, ribbons, mats, board picker, zoom, crowded-square close-up, Topaz name): 106 checks passed (updated for the new colour names, and now checking that a celebration card shows for each finish, that a computer player waits on it, and that Continue passes the turn and leads to the results). A separate check loads an old save with Blue, Pearl, Violet and Gold players and gets Sapphire, Diamond, Tanzanite (typed name kept) and Amber.
 - A position check: every Malai, Dokku and track spot is apart from the others; Dokku is about 0.6 squares from Malai 5, like 2D. Coins sharing a square stay inside it without overlapping.
 - Not checked in a real browser, and no screenshots could be made here. Please look at the board in a browser, especially the gem coins up close, coins sharing a square, and the Topaz colour.
 

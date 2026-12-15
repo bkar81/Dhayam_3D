@@ -109,7 +109,7 @@ const busy = (): boolean => busyHard() || scene3d.isPawnAnimating();
 const autoTurn = (): boolean => !!(g && !g.over && E.cur(g).auto && !ui.replay);
 const OVERLAYS = [
   'pick-overlay', 'pawn-overlay', 'title-overlay', 'menu-overlay', 'rules-overlay', 'hist-overlay',
-  'jodu-overlay', 'ask-overlay', 'exit-overlay', 'bye-overlay', 'victory-overlay', 'board-overlay', 'zoom-overlay',
+  'jodu-overlay', 'ask-overlay', 'exit-overlay', 'bye-overlay', 'victory-overlay', 'board-overlay', 'zoom-overlay', 'win-overlay',
 ];
 const overlayOpen = (): boolean => OVERLAYS.some(shown);
 const screen = (): GameState['screen'] => (shown('title-overlay') || !g ? 'title' : g.over ? 'gameover' : 'playing');
@@ -248,11 +248,13 @@ function afterMove(ev: MoveEvent): void {
       audio.play('jodu_merge', 0.5);
     }
     if (ev.won) {
-      audio.play('victory', 0.9);
+      const winner = g.players.find((q) => q.seat === seat);
       scene3d.spawnBurstAt(seat, E.DONE, 0xffdc66, 40);
-      if (g.over) window.setTimeout(showWin, 900);
+      const gAt = g;
+      if (winner) window.setTimeout(() => { if (g === gAt && winner.rank !== null) celebrate(winner); }, 350);
+      else if (g.over) window.setTimeout(showWin, 900);
     }
-    aiCooldown = 0.55;
+    aiCooldown = ev.won ? 3 : 0.55; // a computer waits for the celebration card instead of tapping Next
     refresh();
   } };
 }
@@ -655,6 +657,54 @@ function stepAI(dt: number): void {
 }
 
 // ---------------- finishing places ----------------
+const ORD = ['1st', '2nd', '3rd', '4th'];
+const MEDAL = ['🥇', '🥈', '🥉', '🏅'];
+const CONFETTI = ['#ffd24a', '#ff5a7a', '#4ac8ff', '#7dff8a', '#c78cff', '#ff9a3c', '#ffffff'];
+let winTimer = 0;
+/** Celebration card for a player who has just finished: their coin, name, place, confetti and music.
+ *  Play waits (computer players too) until Continue is tapped; Continue also passes the turn on. */
+function celebrate(q: EnginePlayer): void {
+  if (!g) return;
+  const place = (q.rank || 1) - 1;
+  $('win-title').textContent = place === 0 ? 'Winner!' : 'Finished!';
+  ($('win-coin') as HTMLImageElement).src = coinSrc(q.color);
+  $('win-badge').textContent = MEDAL[place] || '🏅';
+  $('win-name').textContent = ribbonText(q);
+  $('win-sub').textContent = `finishes in ${ORD[place] || place + 1 + 'th'} place` + (g.over ? ' · game over' : '');
+  const box = $('confetti');
+  box.innerHTML = '';
+  for (let i = 0; i < 90; i++) {
+    const c = document.createElement('i');
+    const w = 6 + Math.random() * 8;
+    c.style.cssText =
+      `left:${Math.random() * 100}%;width:${w}px;height:${w * 0.5}px;background:${CONFETTI[i % CONFETTI.length]};` +
+      `animation-duration:${2.6 + Math.random() * 2.4}s;animation-delay:${-Math.random() * 4}s;` +
+      `--dx:${Math.round(Math.random() * 120 - 60)}px;--rot:${Math.round(Math.random() * 720 - 360)}deg`;
+    box.appendChild(c);
+  }
+  const tune = place === 0 ? 'celebrate_first' : 'celebrate';
+  audio.duckMusic(place === 0 ? 6000 : 4200);
+  audio.play(tune, 0.95);
+  navigator.vibrate?.([60, 60, 120]);
+  for (let k = 1; k <= 2; k++) window.setTimeout(() => scene3d.spawnBurstAt(q.seat as 0 | 1 | 2 | 3, E.DONE, 0xffdc66, 34), k * 600);
+  show('win-overlay');
+  window.clearTimeout(winTimer);
+  // during a replay the card shows for a moment and the replay carries on by itself
+  if (ui.replay) winTimer = window.setTimeout(() => closeWin(false), 2800);
+}
+function closeWin(passTurn: boolean): void {
+  if (!shown('win-overlay')) return;
+  window.clearTimeout(winTimer);
+  hide('win-overlay');
+  $('confetti').innerHTML = '';
+  if (!g) return;
+  if (g.over) window.setTimeout(showWin, 300);
+  else if (passTurn && !ui.replay && E.canNext(g)) doNext();
+}
+$('win-go').onclick = () => {
+  audio.unlock();
+  closeWin(true);
+};
 function showWin(): void {
   if (!g) return;
   renderRanks(g);
@@ -922,6 +972,7 @@ function loadFlow(): void {
     if (inProgress() && !shown('title-overlay') && !(await ask('Replace the current game with the saved one?', 'Load saved game'))) return;
     stopRecording(true);
     hide('victory-overlay');
+    hide('win-overlay');
     setGame(x);
     closeOverlays();
     save();
@@ -998,6 +1049,7 @@ function playFlow(): void {
     if (inProgress() && !shown('title-overlay') && !(await ask('Playing the recording will replace the current game.', 'Play recording'))) return;
     stopRecording(true);
     hide('victory-overlay');
+    hide('win-overlay');
     closeOverlays();
     playRecording(d);
   });
@@ -1042,6 +1094,7 @@ async function playRecording(d: { start: EngineGame; events: RecEvent[] }): Prom
     }
     await idle();
     await sleep(500);
+    while (shown('win-overlay') && !R.stop) await sleep(100);
   }
   ui.replay = false;
   $('shield').classList.remove('on');
@@ -1139,6 +1192,11 @@ window.addEventListener('popstate', () => {
     return;
   }
   if (shown('exit-overlay')) return; // second back while asking: let the app close
+  if (shown('win-overlay')) {
+    closeWin(true);
+    armBack();
+    return;
+  }
   if (top === 'rules-overlay' || top === 'hist-overlay') {
     closeInfo(top);
     armBack();
@@ -1340,6 +1398,11 @@ $('btn-resume').onclick = () => {
 
 // ---------------- keyboard (desktop) ----------------
 window.addEventListener('keydown', (e) => {
+  if (shown('win-overlay') && !ui.replay && (e.code === 'Enter' || e.code === 'Space' || e.code === 'Escape')) {
+    e.preventDefault();
+    closeWin(true);
+    return;
+  }
   if (!g || overlayOpen() || ui.replay || autoTurn()) return;
   const t = e.target as HTMLElement;
   if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) return;

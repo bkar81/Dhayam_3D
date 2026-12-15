@@ -5,7 +5,9 @@ export type SfxName =
   | 'jodu_merge'
   | 'pazhuthal'
   | 'ui_click'
-  | 'victory';
+  | 'victory'
+  | 'celebrate'
+  | 'celebrate_first';
 
 const SFX_PATHS: Record<SfxName, string> = {
   dice_roll: 'assets/audio/dice_roll.wav',
@@ -15,6 +17,8 @@ const SFX_PATHS: Record<SfxName, string> = {
   pazhuthal: 'assets/audio/pazhuthal.wav',
   ui_click: 'assets/audio/ui_click.wav',
   victory: 'assets/audio/victory.wav',
+  celebrate: 'assets/audio/celebrate.mp3',
+  celebrate_first: 'assets/audio/celebrate_first.mp3',
 };
 
 export class AudioManager {
@@ -79,6 +83,16 @@ export class AudioManager {
       }
     }
   }
+
+  /** Lowers the background music for a while (so a celebration tune can be heard), then brings it back. */
+  public duckMusic(ms: number): void {
+    const el = this.bgmEl;
+    if (!el) return;
+    el.volume = 0.05;
+    window.clearTimeout(this.duckTimer);
+    this.duckTimer = window.setTimeout(() => { el.volume = 0.24; }, ms);
+  }
+  private duckTimer = 0;
 
   public play(name: SfxName, volume = 0.7): void {
     if (this.muted || !this.unlocked || !this.ctx) return;
